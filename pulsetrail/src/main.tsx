@@ -2,6 +2,9 @@ import React, { useEffect } from "react";
 import ReactDOM from "react-dom/client";
 import { HashRouter, Navigate, NavLink, Route, Routes } from "react-router-dom";
 import { LiveHrPill } from "./components/ui";
+import { Icon } from "./components/Icon";
+import { Connect } from "./pages/Connect";
+import { live } from "./state/live";
 import { ActivityDetail } from "./pages/ActivityDetail";
 import { Devices } from "./pages/Devices";
 import { Feed } from "./pages/Feed";
@@ -13,21 +16,37 @@ import { Explore, RouteBuilder, RouteDetail, SegmentDetail } from "./pages/Explo
 import { appData } from "./state/app";
 import { rec } from "./state/recorder";
 import { loadDemo } from "./pages/Feed";
+import "@fontsource/barlow-condensed/latin-500.css";
+import "@fontsource/barlow-condensed/latin-600.css";
+import "@fontsource/barlow-condensed/latin-700.css";
+import "@fontsource/barlow-condensed/latin-800.css";
+import "./fonts.css";
 import "./styles.css";
 
 const NAV = [
-  { to: "/", label: "Home", ico: "🏠", end: true },
-  { to: "/today", label: "Today", ico: "❤️" },
-  { to: "/record", label: "Record", ico: "●", cls: "rec" },
-  { to: "/progress", label: "Progress", ico: "📈" },
-  { to: "/explore", label: "Explore", ico: "🧭" },
+  { to: "/", label: "Home", ico: "home", end: true },
+  { to: "/today", label: "Today", ico: "pulse" },
+  { to: "/record", label: "Record", ico: "record", cls: "rec" },
+  { to: "/progress", label: "Progress", ico: "chart" },
+  { to: "/explore", label: "Explore", ico: "compass" },
 ];
 
 function Logo() {
   return (
     <NavLink to="/" className="logo" aria-label="PulseTrail home">
-      <svg viewBox="0 0 64 64" aria-hidden><rect width="64" height="64" rx="14" fill="currentColor" /><path d="M8 36h12l5-12 8 22 6-16 4 6h13" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      PULSETRAIL
+      <span className="mark"><Icon name="pulse" size={20} strokeWidth={2.6} /></span>
+      <span>PULSE<b>TRAIL</b></span>
+    </NavLink>
+  );
+}
+
+/** Watch icon with a green dot whenever any device or cloud source is connected. */
+function DevicesButton() {
+  const l = live.use();
+  const on = l.ble.status === "connected" || l.google.status === "connected" || l.sim;
+  return (
+    <NavLink to="/devices" className="icon-btn" title={on ? "Devices: connected" : "Connect a device"} aria-label={on ? "Devices, connected" : "Connect a device"}>
+      <Icon name="watch" size={19} />{on && <span className="badge-dot" />}
     </NavLink>
   );
 }
@@ -63,9 +82,9 @@ function App() {
           <div className="top-actions">
             {recording !== "idle" && <NavLink to="/record" className="pill on"><span className="dot live" /> Recording</NavLink>}
             <LiveHrPill />
-            <NavLink to="/devices" className="btn ghost" title="Devices & data" aria-label="Devices and data">⌚</NavLink>
-            <NavLink to="/you" className="btn ghost mobile-only" title="You" aria-label="Your profile">👤</NavLink>
-            <NavLink to="/record" className="btn primary">● Record</NavLink>
+            <DevicesButton />
+            <NavLink to="/you" className="icon-btn mobile-only" title="You" aria-label="Your profile"><Icon name="user" size={18} /></NavLink>
+            <NavLink to="/record" className="btn primary"><Icon name="record" size={12} /> Record</NavLink>
           </div>
         </div>
       </header>
@@ -85,6 +104,7 @@ function App() {
           <Route path="/route/:id" element={<RouteDetail />} />
           <Route path="/you" element={<Profile />} />
           <Route path="/devices" element={<Devices />} />
+          <Route path="/connect" element={<Connect />} />
           <Route path="/activity/:id" element={<ActivityDetail />} />
           <Route path="*" element={<Feed />} />
         </Routes>
@@ -92,7 +112,7 @@ function App() {
       <nav className="bottomnav">
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={n.cls}>
-            <span className="ico">{n.ico}</span>{n.label}
+            {n.cls === "rec" ? <span className="fab"><Icon name="record" size={18} /></span> : <Icon name={n.ico} size={22} />}{n.label}
           </NavLink>
         ))}
       </nav>

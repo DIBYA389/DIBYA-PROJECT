@@ -6,7 +6,7 @@ It's an installable PWA built with React, TypeScript and Vite. All data stays on
 
 ## Features
 
-PulseTrail combines a recovery-wearable-style **body dashboard** with social-training-style **activity tools**. [`docs/FEATURES.md`](docs/FEATURES.md) maps each feature against WHOOP and Strava, with the formulas behind it and what isn't built yet.
+PulseTrail has a dark-first design with a matching light theme. Fonts and icons are bundled with the app, so it makes no third-party requests and works offline. It combines a recovery-wearable-style **body dashboard** with social-training-style **activity tools**. [`docs/FEATURES.md`](docs/FEATURES.md) maps each feature against WHOOP and Strava, with the formulas behind it and what isn't built yet.
 
 | Area | What you get |
 |---|---|
@@ -47,15 +47,18 @@ Click **Load demo data** to explore without a device. Then go to **Devices → S
 
 > Web Bluetooth and Geolocation need a secure origin (`https://` or `localhost`). To test on a phone, deploy to any static host (Firebase Hosting, Netlify, Vercel or Cloudflare Pages), or tunnel `localhost`.
 
-## Connecting Google Health (Fitbit)
+## Connecting Fitbit Air and Google Health
 
-1. In Google Cloud Console, create a project and enable the **Google Health API**.
-2. Configure the OAuth consent screen and add the Google Health scopes.
-3. Create an **OAuth client ID** of type *Web application*. Add `http://localhost:5173` and your production origin under *Authorized JavaScript origins*.
-4. `cp .env.example .env` and set `VITE_GOOGLE_CLIENT_ID`.
-5. All Google Health scopes are classed as **Restricted**. Test users work right away. A public launch needs Google's privacy and security review.
+Open **Devices → Connect a device** (or go to `#/connect`). The four-step setup is:
 
-Sign-in uses Google Identity Services' token model. Tokens are held only in memory and are never written to storage.
+1. **Device.** Pick Fitbit Air, Pixel Watch, Fitbit Charge 6, another Fitbit, or a chest strap. Each card shows whether that device syncs through Google Health and whether it can stream live heart rate over Bluetooth.
+2. **Google Health.** Paste your Google OAuth **client ID** in the app (no rebuild or `.env` needed), then **Sign in with Google**. **Test connection** checks a real endpoint and shows a sample record, so you can confirm the data mapping. The page lists the one-time Google Cloud steps and shows the exact origin to authorize, with a copy button.
+3. **Live heart rate.** Device-specific instructions for turning on heart-rate sharing, then Bluetooth pairing. The simulator is available as a fallback.
+4. **Sync.** Choose which data types to sync, background sync every 5/15/30/60 minutes (it also syncs when the tab regains focus), how much history to pull on the first sync, and near-live heart-rate polling. A **per-data-type report** shows what synced, how many records came in, and the exact error for anything that failed. **Advanced** lets you edit the API base URL, the scopes and each data-type name in the app.
+
+One-time Google Cloud setup: create a project, enable the **Google Health API**, configure the OAuth consent screen with the read scopes, add yourself as a test user, and create a **Web application** OAuth client with your site under *Authorized JavaScript origins*. All Google Health scopes are **Restricted**: test users work right away, and a public launch needs Google's verification. `VITE_GOOGLE_CLIENT_ID` in `.env` still works as a build-time default.
+
+Sign-in uses Google Identity Services' token model. Tokens are held in memory only and are never written to storage. Google sign-in doesn't work inside the hosted claude.ai preview, so connect from your own deployment or `localhost`.
 
 ### ⚠️ Verify the API mapping
 

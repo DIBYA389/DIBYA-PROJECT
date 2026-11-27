@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Icon, Medal, SPORT_COLOR, SportIcon } from "../components/Icon";
 import { Link } from "react-router-dom";
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Dial, Section, Stat } from "../components/ui";
@@ -10,7 +11,6 @@ import { SPORTS, type Sport } from "../lib/types";
 import { appData } from "../state/app";
 import { startOfWeek } from "./Feed";
 
-const SPORT_COLOR: Record<Sport, string> = { run: "#fc5200", ride: "#2563eb", walk: "#1f9d55", hike: "#8b5a2b", workout: "#7c3aed" };
 
 export function Training() {
   const { activities, profile } = appData.use();
@@ -72,7 +72,7 @@ export function Training() {
   const formLabel = !now ? "" : now.form > 5 ? "Fresh" : now.form > -10 ? "Neutral" : now.form > -30 ? "Productive" : "Overreaching";
 
   if (!activities.length) {
-    return <div className="card empty"><div className="big">📈</div><h2>No training yet</h2><p className="muted">Record or sync activities to see fitness, fatigue and form.</p><Link className="btn primary" to="/record">Record</Link></div>;
+    return <div className="card empty"><div className="empty-icon"><Icon name="chart" size={30} /></div><h2>No training yet</h2><p className="muted">Record or sync activities to see fitness, fatigue and form.</p><Link className="btn primary" to="/record">Record</Link></div>;
   }
 
   return (
@@ -134,7 +134,7 @@ export function Training() {
             <thead><tr><th>Sport</th><th>Count</th><th>Distance</th><th>Time</th><th>Elev</th></tr></thead>
             <tbody>
               {[...totals].map(([s, t]) => (
-                <tr key={s}><td>{SPORTS[s].icon} {SPORTS[s].label}</td><td>{t.n}</td><td>{f.distance(t.d, u, 0)}</td><td>{f.durationWords(t.t)}</td><td>{f.elevation(t.e, u)}</td></tr>
+                <tr key={s}><td><span className="row"><SportIcon sport={s} chip size={15} /> {SPORTS[s].label}</span></td><td>{t.n}</td><td>{f.distance(t.d, u, 0)}</td><td>{f.durationWords(t.t)}</td><td>{f.elevation(t.e, u)}</td></tr>
               ))}
             </tbody>
           </table>
@@ -150,7 +150,7 @@ export function Training() {
                 const pr = prs.get(d.m)!;
                 return (
                   <tr key={d.m}>
-                    <td>🏆 {d.label}</td>
+                    <td><span className="row"><Medal rank={1} /> {d.label}</span></td>
                     <td><b>{f.duration(pr.t)}</b></td>
                     <td className="muted">{f.pace(d.m, pr.t, u)}</td>
                     <td><Link to={`/activity/${encodeURIComponent(pr.id)}`} style={{ color: "var(--accent)" }}>{new Date(pr.date).toLocaleDateString()}</Link></td>
@@ -200,7 +200,7 @@ function Challenges() {
       <div className="grid cols-4">
         {list.map((c) => (
           <div key={c.def.id} className="trophy" style={{ alignItems: "stretch", textAlign: "left", opacity: c.done ? 1 : 0.95 }}>
-            <div className="row"><span style={{ fontSize: 24, filter: c.done ? "none" : "grayscale(1)" }}>{c.def.badge}</span><b className="small">{c.def.name}</b></div>
+            <div className="row"><span className={`badge-disc ${c.done ? "" : "off"}`} style={{ width: 36, height: 36, borderRadius: 12 }}><Icon name={c.def.badge} size={18} /></span><b className="small">{c.def.name}</b></div>
             <div className="tiny muted">{c.def.description}</div>
             <div className="progress"><div style={{ width: `${c.pct}%`, background: c.done ? "var(--good)" : undefined }} /></div>
             <div className="tiny"><b>{c.def.unit === "run" ? (c.done ? "Done" : "Not yet") : `${c.value.toFixed(c.def.unit === "h" ? 1 : 0)} / ${c.def.target} ${c.def.unit}`}</b>{c.done && " ✓"}</div>
@@ -220,7 +220,7 @@ function TrophyCase() {
         <div className="trophies">
           {trophies.map((t) => (
             <div key={`${t.month}-${t.def.id}`} className="trophy" title={t.def.description}>
-              <span className="badge">{t.def.badge}</span>
+              <span className="badge-disc"><Icon name={t.def.badge} size={22} /></span>
               <b className="tiny">{t.def.name}</b>
               <span className="tiny muted">{monthLabel(t.month)}</span>
             </div>

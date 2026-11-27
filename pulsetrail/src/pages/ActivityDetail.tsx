@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Icon, SportIcon } from "../components/Icon";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { RouteMap } from "../components/RouteMap";
@@ -92,7 +93,7 @@ export function ActivityDetail() {
       <div className="card">
         <div className="row wrap">
           <div style={{ minWidth: 0 }}>
-            <div className="small muted">{SPORTS[a.sport].icon} {SPORTS[a.sport].label} · {f.relativeDay(a.startTime)}{a.source === "google-health" ? " · synced from Fitbit" : ""}{g ? ` · ${g.name}` : ""}</div>
+            <div className="small muted row" style={{ gap: 6 }}><SportIcon sport={a.sport} size={15} /> {SPORTS[a.sport].label} · {f.relativeDay(a.startTime)}{a.source === "google-health" ? " · synced from Fitbit" : ""}{g ? ` · ${g.name}` : ""}</div>
             <h1 style={{ marginTop: 4 }}>{a.name}</h1>
             {a.notes && <p className="muted" style={{ margin: "6px 0 0" }}>{a.notes}</p>}
           </div>
@@ -121,7 +122,7 @@ export function ActivityDetail() {
         </div>
         {achievements.length > 0 && (
           <div className="row wrap" style={{ marginTop: 12 }}>
-            <b className="small">🏆 {achievements.length} achievement{achievements.length > 1 ? "s" : ""}</b>
+            <b className="small row" style={{ gap: 6 }}><Icon name="trophy" size={16} /> {achievements.length} achievement{achievements.length > 1 ? "s" : ""}</b>
             {achievements.map((x, i) => (
               <span key={i} className="ach"><MedalBadge rank={x.rank} /> {x.kind === "segment" ? `${x.label} · ${x.rank === 1 ? "PR" : x.rank === 2 ? "2nd best" : "3rd best"}` : x.kind === "best-effort" ? `${x.label} · ${x.rank === 1 ? "PR" : x.rank === 2 ? "2nd fastest" : "3rd fastest"}` : x.label}{x.time ? ` ${f.duration(x.time)}` : ""}</span>
             ))}

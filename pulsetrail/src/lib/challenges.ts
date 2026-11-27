@@ -14,21 +14,21 @@ export interface ChallengeDef {
 const km = (m: number) => m / 1000;
 
 export const CHALLENGES: ChallengeDef[] = [
-  { id: "run-50k", name: "50K Month", description: "Run 50 km this month.", badge: "🏃", target: 50, unit: "km",
+  { id: "run-50k", name: "50K Month", description: "Run 50 km this month.", badge: "run", target: 50, unit: "km",
     progress: (a) => km(a.filter((x) => x.sport === "run").reduce((s, x) => s + x.distance, 0)) },
-  { id: "ride-200k", name: "200K Ride Month", description: "Ride 200 km this month.", badge: "🚴", target: 200, unit: "km",
+  { id: "ride-200k", name: "200K Ride Month", description: "Ride 200 km this month.", badge: "ride", target: 200, unit: "km",
     progress: (a) => km(a.filter((x) => x.sport === "ride").reduce((s, x) => s + x.distance, 0)) },
-  { id: "climb-1500", name: "Climb 1,500 m", description: "Gain 1,500 m of elevation in any sport.", badge: "⛰️", target: 1500, unit: "m",
+  { id: "climb-1500", name: "Climb 1,500 m", description: "Gain 1,500 m of elevation in any sport.", badge: "mountain", target: 1500, unit: "m",
     progress: (a) => a.reduce((s, x) => s + x.elevationGain, 0) },
-  { id: "hours-20", name: "20 Active Hours", description: "Log 20 hours of moving time.", badge: "⏱️", target: 20, unit: "h",
+  { id: "hours-20", name: "20 Active Hours", description: "Log 20 hours of moving time.", badge: "timer", target: 20, unit: "h",
     progress: (a) => a.reduce((s, x) => s + x.movingTime, 0) / 3600 },
-  { id: "days-15", name: "15 Active Days", description: "Be active on 15 different days.", badge: "📅", target: 15, unit: "days",
+  { id: "days-15", name: "15 Active Days", description: "Be active on 15 different days.", badge: "calendar", target: 15, unit: "days",
     progress: (a) => new Set(a.map((x) => new Date(x.startTime).toDateString())).size },
-  { id: "5k", name: "5K Finisher", description: "Complete a single run of at least 5 km.", badge: "🎽", target: 1, unit: "run",
+  { id: "5k", name: "5K Finisher", description: "Complete a single run of at least 5 km.", badge: "flag", target: 1, unit: "run",
     progress: (a) => (a.some((x) => x.sport === "run" && x.distance >= 5000) ? 1 : 0) },
-  { id: "half", name: "Half Marathon", description: "Complete a single run of at least 21.1 km.", badge: "🏅", target: 1, unit: "run",
+  { id: "half", name: "Half Marathon", description: "Complete a single run of at least 21.1 km.", badge: "trophy", target: 1, unit: "run",
     progress: (a) => (a.some((x) => x.sport === "run" && x.distance >= 21097) ? 1 : 0) },
-  { id: "sleep-20", name: "Well Rested", description: "Sleep 7+ hours on 20 nights.", badge: "🌙", target: 20, unit: "nights",
+  { id: "sleep-20", name: "Well Rested", description: "Sleep 7+ hours on 20 nights.", badge: "moon", target: 20, unit: "nights",
     progress: (_a, d) => d.filter((x) => (x.sleep?.minutesAsleep ?? 0) >= 420).length },
 ];
 

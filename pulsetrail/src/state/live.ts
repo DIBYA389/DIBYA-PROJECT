@@ -14,7 +14,15 @@ export interface LiveState {
   history: { t: number; hr: number }[];
   rr: number[];
   ble: { status: LinkStatus; device?: string; battery?: number; error?: string };
-  google: { status: LinkStatus; email?: string; lastSync?: number; error?: string; polling: boolean };
+  google: {
+    status: LinkStatus;
+    lastSync?: number;
+    error?: string;
+    polling: boolean;
+    syncing?: boolean;
+    /** Per-data-type result of the last sync, for the diagnostics panel. */
+    report?: Record<string, { ok: boolean; count: number; error?: string }>;
+  };
   sim: boolean;
 }
 

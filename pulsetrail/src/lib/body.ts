@@ -51,7 +51,7 @@ export function dayStrain(date: string, activities: Activity[], day?: DailyHealt
 
 export type Zone3 = "green" | "yellow" | "red";
 export const recoveryZone = (score: number): Zone3 => (score >= 67 ? "green" : score >= 34 ? "yellow" : "red");
-export const ZONE_COLOR: Record<Zone3, string> = { green: "#16a34a", yellow: "#eab308", red: "#dc2626" };
+export const ZONE_COLOR: Record<Zone3, string> = { green: "#22d37c", yellow: "#f5c542", red: "#ff4d5e" };
 
 /** Recommended day-strain range for a recovery level. */
 export function strainTarget(recovery: number | undefined): [number, number] {

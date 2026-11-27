@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon, SportIcon } from "../components/Icon";
 import { Link } from "react-router-dom";
 import { MedalBadge, Stat, TrackThumb, primaryStats, useLiveHr, useZones } from "../components/ui";
 import { activityLoad, strainFromLoad } from "../lib/body";
@@ -52,14 +53,17 @@ export function ActivityCard({ a }: { a: Activity }) {
           <div style={{ minWidth: 0 }}>
             <div style={{ fontWeight: 700 }}>{profile.name}</div>
             <div className="tiny muted">
-              {SPORTS[a.sport].icon} {f.relativeDay(a.startTime)}
+              {SPORTS[a.sport].label} · {f.relativeDay(a.startTime)}
               {a.source === "google-health" && " · via Fitbit"}
               {g && ` · ${g.name}`}
               {a.source === "demo" && " · demo"}
             </div>
           </div>
         </div>
-        <Link to={link} className="title" style={{ display: "block" }}>{a.name}</Link>
+        <div className="row" style={{ gap: 10, alignItems: "center" }}>
+          <SportIcon sport={a.sport} chip />
+          <Link to={link} className="title" style={{ display: "block", margin: "6px 0" }}>{a.name}</Link>
+        </div>
         {a.notes && <p className="small" style={{ margin: "-4px 0 10px" }}>{a.notes}</p>}
         <div className="stats">
           {primaryStats(a, profile.units).map(([k, v]) => <Stat key={k} k={k} v={v} />)}
@@ -74,7 +78,7 @@ export function ActivityCard({ a }: { a: Activity }) {
       </div>
       <Link to={link}><TrackThumb a={a} /></Link>
       <div className="foot">
-        <button className={`btn ghost small kudos ${gave ? "on" : ""}`} onClick={() => { if (!gave) { setGave(true); setKudos(kudos + 1); } }} aria-pressed={gave}>👍 {kudos} kudos</button>
+        <button className={`btn ghost small kudos ${gave ? "on" : ""}`} onClick={() => { if (!gave) { setGave(true); setKudos(kudos + 1); } }} aria-pressed={gave}><Icon name="thumb" size={16} /> {kudos} kudos</button>
         <span className="spacer" />
         <Link className="btn ghost small" to={link}>Analysis →</Link>
       </div>
@@ -135,7 +139,7 @@ export function Feed() {
       <div className="stack">
         {activities.length === 0 ? (
           <div className="card empty">
-            <div className="big">🏁</div>
+            <div className="empty-icon"><Icon name="flag" size={30} /></div>
             <h2>Your feed is empty</h2>
             <p className="muted">Record an activity, connect your Fitbit through Google Health, or explore with demo data.</p>
             <div className="row wrap" style={{ justifyContent: "center" }}>
@@ -167,7 +171,7 @@ export function Feed() {
               <div className="stack">
                 {challenges.map((c) => (
                   <div key={c.def.id}>
-                    <div className="row small"><span>{c.def.badge}</span><b>{c.def.name}</b><span className="spacer" /><span className="tiny muted">{Math.round(c.pct)}%</span></div>
+                    <div className="row small"><Icon name={c.def.badge} size={16} /><b>{c.def.name}</b><span className="spacer" /><span className="tiny muted">{Math.round(c.pct)}%</span></div>
                     <div className="progress" style={{ marginTop: 4 }}><div style={{ width: `${c.pct}%` }} /></div>
                   </div>
                 ))}

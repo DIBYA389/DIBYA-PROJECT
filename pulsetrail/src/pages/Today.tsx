@@ -1,18 +1,19 @@
 import { useMemo, useState } from "react";
+import { Icon, SportIcon } from "../components/Icon";
 import { Link, useParams } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Delta, Dial, Section, Stat, Tabs, useLiveHr, useZones } from "../components/ui";
+import { Delta, Dial, Section, Stat, Tabs, useLiveHr, useNarrow, useZones } from "../components/ui";
 import {
   ZONE_COLOR, activityLoad, journalInsights, loadForStrain, sleepNeed, sleepPlan, strainFromLoad, stressLabel, stressLevel, summarizePeriod, type BodyDay,
 } from "../lib/body";
 import * as f from "../lib/format";
 import { dayKey, timeInZones, zoneOf } from "../lib/metrics";
-import { JOURNAL_BEHAVIOURS, SPORTS, type JournalEntry } from "../lib/types";
+import { JOURNAL_BEHAVIOURS, type JournalEntry } from "../lib/types";
 import { appData } from "../state/app";
 import { useDerived } from "../state/derived";
 
-export const STRAIN_COLOR = "#2563eb";
-export const SLEEP_COLOR = "#7c6cf0";
+export const STRAIN_COLOR = "#4f8cff";
+export const SLEEP_COLOR = "#9b8cff";
 const shortDate = (k: string) => new Date(`${k}T12:00`).toLocaleDateString([], { month: "short", day: "numeric" });
 const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const mean = (xs: (number | undefined)[]) => {
@@ -48,8 +49,11 @@ export function Today() {
 
 /* ------------------------------------------------------------------ */
 
-export function BodyDials({ day, size = 150, compact }: { day?: BodyDay; size?: number; compact?: boolean }) {
+export function BodyDials({ day, size: wanted = 150, compact }: { day?: BodyDay; size?: number; compact?: boolean }) {
   const rec = day?.recovery;
+  // Keep all three dials on one row on phones.
+  const narrow = useNarrow(560);
+  const size = narrow && !compact ? Math.min(wanted, 96) : wanted;
   return (
     <div className="dials">
       <Dial size={size} label="Sleep" value={day?.sleepPerformance} max={100} display={day?.sleepPerformance !== undefined ? `${day.sleepPerformance}%` : undefined}
@@ -79,7 +83,7 @@ function StrainCoach({ day }: { day: BodyDay }) {
       </div>
       <div className="row tiny muted"><span>0</span><span className="spacer" /><span>21</span></div>
       <p className="small" style={{ marginBottom: 0 }}>
-        {day.recovery ? <>With <b style={{ color: ZONE_COLOR[day.recovery.zone] }}>{day.recovery.score}% recovery</b>, aim for a day strain of <b>{lo}–{hi}</b>. </> : <>Aim for a day strain of <b>{lo}–{hi}</b>. </>}
+        {day.recovery ? <>With <b style={{ color: `color-mix(in srgb, ${ZONE_COLOR[day.recovery.zone]} 75%, var(--ink))` }}>{day.recovery.score}% recovery</b>, aim for a day strain of <b>{lo}–{hi}</b>. </> : <>Aim for a day strain of <b>{lo}–{hi}</b>. </>}
         {status === "below" && <>You're at <b>{cur.toFixed(1)}</b>. About <b>{Math.round(minsToTarget)} min</b> in zone 3 would get you there.</>}
         {status === "in" && <>You're at <b>{cur.toFixed(1)}</b>, which is in range. Extra hard work now mostly adds fatigue.</>}
         {status === "above" && <>You're at <b>{cur.toFixed(1)}</b>. Prioritise sleep tonight; tomorrow's sleep need is higher.</>}
@@ -140,7 +144,7 @@ function LiveCard() {
         <ResponsiveContainer width="100%" height={120}>
           <LineChart data={history} margin={{ top: 10, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} />
-            <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} tickFormatter={clock} tickCount={5} />
+            <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} tickFormatter={(t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: history.at(-1)!.t - history[0].t < 20 * 60_000 ? "2-digit" : undefined })} tickCount={5} />
             <YAxis domain={["dataMin - 5", "dataMax + 5"]} width={32} />
             <Line dataKey="hr" stroke="#e03e2d" dot={false} strokeWidth={2} isAnimationActive={false} />
           </LineChart>
@@ -177,6 +181,14 @@ function KeyMetrics({ day, body }: { day?: BodyDay; body: BodyDay[] }) {
   );
 }
 
+function headline(day?: BodyDay): string {
+  const r = day?.recovery;
+  if (!r) return "Sync a night of sleep to see your recovery";
+  if (r.zone === "green") return "Primed. A great day to push";
+  if (r.zone === "yellow") return "Steady. Train, but keep it controlled";
+  return "Run down. Make today about recovery";
+}
+
 function Overview() {
   const { body, today } = useDerived();
   const { activities, journal } = appData.use();
@@ -185,9 +197,15 @@ function Overview() {
   const loggedYesterday = journal.some((j) => j.date === yesterday);
   return (
     <div className="stack">
-      <div className="card"><BodyDials day={today} /></div>
+      <section className="card hero" style={{ ["--tint" as string]: today?.recovery ? ZONE_COLOR[today.recovery.zone] : "var(--accent)" }}>
+        <div style={{ textAlign: "center", marginBottom: 14 }}>
+          <div className="tiny muted" style={{ fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase" }}>Daily outlook</div>
+          <h2 style={{ fontSize: 30, marginTop: 4 }}>{headline(today)}</h2>
+        </div>
+        <BodyDials day={today} size={168} />
+      </section>
       {!loggedYesterday && (
-        <Link to="/today/journal" className="banner small" style={{ display: "block" }}>📝 <b>Log yesterday's journal.</b> Takes 10 seconds and teaches PulseTrail what helps your recovery.</Link>
+        <Link to="/today/journal" className="banner small"><Icon name="journal" size={20} /><span><b>Log yesterday's journal.</b> Takes 10 seconds and teaches PulseTrail what helps your recovery.</span></Link>
       )}
       <div className="grid cols-2">
         {today && <StrainCoach day={today} />}
@@ -198,7 +216,7 @@ function Overview() {
         <Section title="Today's activities">
           {todays.length ? todays.map((a) => (
             <Link key={a.id} to={`/activity/${encodeURIComponent(a.id)}`} className="list-row">
-              <span style={{ fontSize: 22 }}>{SPORTS[a.sport].icon}</span>
+              <SportIcon sport={a.sport} chip />
               <div className="grow"><div className="title">{a.name}</div><div className="tiny muted">{f.durationWords(a.movingTime)} · {clock(a.startTime)}</div></div>
               <div style={{ textAlign: "right" }}><div style={{ fontWeight: 800, color: STRAIN_COLOR }}>{strainFromLoad(activityLoad(a)).toFixed(1)}</div><div className="tiny muted">strain</div></div>
             </Link>
@@ -373,7 +391,7 @@ function StrainTab() {
               <Dial size={140} label="Day strain" value={today.strain.strain} max={21} display={today.strain.strain.toFixed(1)} color={STRAIN_COLOR} sub={`target ${today.strainTarget[0]}–${today.strainTarget[1]}`} />
               <table style={{ flex: 1, minWidth: 220 }}>
                 <tbody>
-                  {todays.map((a) => <tr key={a.id}><td>{SPORTS[a.sport].icon} {a.name}</td><td className="num" style={{ textAlign: "right" }}><b>{strainFromLoad(activityLoad(a)).toFixed(1)}</b></td></tr>)}
+                  {todays.map((a) => <tr key={a.id}><td><span className="row"><SportIcon sport={a.sport} size={15} /> {a.name}</span></td><td className="num" style={{ textAlign: "right" }}><b>{strainFromLoad(activityLoad(a)).toFixed(1)}</b></td></tr>)}
                   <tr><td>Daily movement ({today.health?.steps?.toLocaleString() ?? 0} steps)</td><td className="num" style={{ textAlign: "right" }}>{strainFromLoad(today.strain.backgroundLoad).toFixed(1)}</td></tr>
                 </tbody>
               </table>

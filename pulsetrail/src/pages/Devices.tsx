@@ -1,7 +1,11 @@
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { DeviceArt } from "../components/DeviceArt";
+import { Icon } from "../components/Icon";
 import { ConfirmButton, Section, useLiveHr } from "../components/ui";
 import { connectHeartRate, disconnectHeartRate } from "../devices/bleHeartRate";
-import { connectGoogle, disconnectGoogle, googleConfigured, startLivePolling, stopLivePolling, syncHistory } from "../devices/googleHealth";
+import { selectedDevice } from "../devices/catalog";
+import { connectGoogle, disconnectGoogle, googleConfigured, startLivePolling, stopLivePolling, syncHistory, wasConnected } from "../devices/googleHealth";
 import { startSimulator, stopSimulator } from "../devices/simulator";
 import { store } from "../lib/db";
 import { download, parseGpx } from "../lib/gpx";
@@ -9,12 +13,18 @@ import { summarize } from "../lib/metrics";
 import { appData } from "../state/app";
 import { loadDemo } from "./Feed";
 
-const STATUS: Record<string, string> = { idle: "Not connected", connecting: "Connecting…", connected: "Connected", reconnecting: "Reconnecting…", error: "Error", unsupported: "Not supported in this browser" };
+const ago = (t?: number) => {
+  if (!t) return "never";
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+};
 
 export function Devices() {
   const { ble, google, sim, hrNow, hrSource } = useLiveHr();
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string>();
+  const device = selectedDevice();
+  const gConnected = google.status === "connected";
 
   async function importGpx(files: FileList | null) {
     if (!files?.length) return;
@@ -23,81 +33,100 @@ export function Devices() {
       try {
         const g = parseGpx(await file.text());
         const sum = summarize(g.points, g.sport, appData.get().profile);
-        await store.putActivity({ id: crypto.randomUUID(), name: g.name, sport: g.sport, startTime: g.points[0].t, source: "recorded", ...sum });
+        await appData.saveActivity({ id: crypto.randomUUID(), name: g.name, sport: g.sport, startTime: g.points[0].t, source: "recorded", ...sum });
         n++;
       } catch (e) {
         setMsg(`${file.name}: ${e instanceof Error ? e.message : e}`);
       }
     }
-    await appData.reload();
     if (n) setMsg(`Imported ${n} activit${n === 1 ? "y" : "ies"}.`);
   }
 
   return (
-    <div className="stack" style={{ maxWidth: 820, margin: "0 auto" }}>
-      <h1>Devices & connections</h1>
-      {hrNow !== undefined && <div className="banner small">♥ Receiving live heart rate (<b>{hrNow} bpm</b>) from <b>{hrSource}</b>.</div>}
+    <div className="stack" style={{ maxWidth: 900, margin: "0 auto" }}>
+      <h1>Devices</h1>
 
-      <Section title="Google Fitbit · via Google Health API" right={<span className={`pill ${google.status === "connected" ? "good" : ""}`}>{STATUS[google.status]}</span>}>
-        <p className="small muted" style={{ marginTop: 0 }}>
-          Syncs steps, heart rate, resting HR, HRV, SpO₂, breathing rate, skin temperature, sleep stages and exercise sessions from your Fitbit
-          (including Fitbit Air) through Google's Health API — the successor to the retired Fitbit Web API. Cloud data is as fresh as your
-          watch's last sync with the Fitbit app.
-        </p>
-        {!googleConfigured() && (
-          <div className="banner small" style={{ marginBottom: 10 }}>
-            Developer setup needed: create an OAuth client in Google Cloud, enable the Google Health API, and put its ID in <code>VITE_GOOGLE_CLIENT_ID</code>. See README.
+      <section className="card hero" style={{ ["--tint" as string]: "var(--accent)" }}>
+        <div className="row wrap" style={{ gap: 20 }}>
+          <DeviceArt kind={device?.art ?? "band"} size={96} live={gConnected || ble.status === "connected"} />
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <div className="small muted" style={{ fontWeight: 600 }}>{device ? "Your device" : "Get started"}</div>
+            <h2 style={{ fontSize: 30 }}>{device?.name ?? "Connect Fitbit Air & Google Health"}</h2>
+            <p className="muted small" style={{ margin: "6px 0 12px" }}>
+              {gConnected ? `Google Health connected · last sync ${ago(google.lastSync)}` : "Sync sleep, recovery vitals, steps and workouts from Google Health, and stream live heart rate over Bluetooth."}
+            </p>
+            <Link to="/connect" className="btn primary"><Icon name="link" size={16} /> {device ? "Manage connection" : "Connect a device"}</Link>
           </div>
-        )}
-        {google.error && <p className="small" style={{ color: "var(--bad)" }}>{google.error}</p>}
-        <div className="row wrap">
-          {google.status !== "connected" ? (
-            <button className="btn primary" onClick={connectGoogle} disabled={google.status === "connecting"}>Sign in with Google</button>
-          ) : (
-            <>
-              <button className="btn" onClick={() => syncHistory(30)}>Sync last 30 days</button>
-              {google.polling ? <button className="btn" onClick={stopLivePolling}>Stop live polling</button> : <button className="btn primary" onClick={() => startLivePolling()}>Start live HR polling (60 s)</button>}
-              <button className="btn danger" onClick={disconnectGoogle}>Disconnect</button>
-            </>
-          )}
-          {google.lastSync && <span className="tiny muted">Last sync {new Date(google.lastSync).toLocaleTimeString()}</span>}
         </div>
-      </Section>
+      </section>
 
-      <Section title="Bluetooth heart-rate (real-time)" right={<span className={`pill ${ble.status === "connected" ? "good" : ""}`}>{STATUS[ble.status]}{ble.battery !== undefined ? ` · 🔋${ble.battery}%` : ""}</span>}>
-        <p className="small muted" style={{ marginTop: 0 }}>
-          Second-by-second heart rate and RR intervals (for live HRV) from any device using the standard Bluetooth Heart Rate profile:
-          Fitbit/Pixel wearables with heart-rate sharing turned on, chest straps, arm bands. Turn on HR broadcasting on the device, then pair.
-          Works in Chrome/Edge on Android, desktop and ChromeOS. iPhone browsers don't support Web Bluetooth.
-        </p>
-        {ble.error && <p className="small" style={{ color: "var(--bad)" }}>{ble.error}</p>}
-        <div className="row wrap">
-          {ble.status === "connected" || ble.status === "reconnecting" ? (
-            <>
-              <span className="small">Paired with <b>{ble.device}</b></span>
-              <button className="btn danger" onClick={disconnectHeartRate}>Disconnect</button>
-            </>
-          ) : (
-            <button className="btn primary" onClick={connectHeartRate} disabled={ble.status === "unsupported" || ble.status === "connecting"}>Pair heart-rate device</button>
-          )}
-        </div>
-      </Section>
+      {hrNow !== undefined && <div className="banner small"><span className="beat"><Icon name="heart" size={18} /></span> Live heart rate <b>{hrNow} bpm</b> from {hrSource === "ble" ? "Bluetooth" : hrSource === "google" ? "Google Health" : "the simulator"}.</div>}
 
-      <Section title="Simulator" right={<span className={`pill ${sim ? "good" : ""}`}>{sim ? "Running" : "Off"}</span>}>
-        <p className="small muted" style={{ marginTop: 0 }}>Generates realistic heart rate and RR data that responds to recording effort. Useful for trying the app without a device.</p>
-        {sim ? <button className="btn" onClick={stopSimulator}>Stop simulator</button> : <button className="btn" onClick={startSimulator}>Start simulator</button>}
-      </Section>
+      <div className="grid cols-3">
+        <section className="card">
+          <div className="conn-card">
+            <span className={`conn-icon ${gConnected ? "live" : ""}`}><Icon name="cloud" size={22} /></span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 700 }}>Google Health</div>
+              <div className="tiny muted">{gConnected ? `Synced ${ago(google.lastSync)}${google.polling ? " · live HR on" : ""}` : google.status === "error" ? "Needs attention" : googleConfigured() ? "Ready to sign in" : "Not set up"}</div>
+            </div>
+          </div>
+          {google.error && <p className="tiny" style={{ color: "var(--bad)" }}>{google.error}</p>}
+          <div className="row wrap" style={{ marginTop: 12 }}>
+            {gConnected ? (
+              <>
+                <button className="btn" onClick={() => syncHistory()} disabled={google.syncing}><Icon name="sync" size={15} /> {google.syncing ? "Syncing…" : "Sync"}</button>
+                {google.polling ? <button className="btn" onClick={stopLivePolling}>Stop live</button> : <button className="btn" onClick={() => startLivePolling()}>Live HR</button>}
+                <button className="btn ghost danger" onClick={disconnectGoogle}>Disconnect</button>
+              </>
+            ) : googleConfigured() ? (
+              <button className="btn primary" onClick={connectGoogle}>{wasConnected() ? "Reconnect" : "Sign in"}</button>
+            ) : <Link className="btn" to="/connect">Set up</Link>}
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="conn-card">
+            <span className={`conn-icon ${ble.status === "connected" ? "live" : ""}`}><Icon name="bluetooth" size={22} /></span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 700 }}>Bluetooth heart rate</div>
+              <div className="tiny muted">
+                {ble.status === "connected" ? `${ble.device}${ble.battery !== undefined ? ` · battery ${ble.battery}%` : ""}` : ble.status === "reconnecting" ? "Reconnecting…" : ble.status === "unsupported" ? "Not available in this browser" : "Not paired"}
+              </div>
+            </div>
+          </div>
+          {ble.error && <p className="tiny" style={{ color: "var(--bad)" }}>{ble.error}</p>}
+          <div className="row wrap" style={{ marginTop: 12 }}>
+            {ble.status === "connected" || ble.status === "reconnecting"
+              ? <button className="btn ghost danger" onClick={disconnectHeartRate}>Disconnect</button>
+              : <button className="btn primary" onClick={connectHeartRate} disabled={ble.status === "unsupported" || ble.status === "connecting"}>Pair device</button>}
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="conn-card">
+            <span className={`conn-icon ${sim ? "live" : ""}`}><Icon name="sparkle" size={22} /></span>
+            <div>
+              <div style={{ fontWeight: 700 }}>Simulator</div>
+              <div className="tiny muted">{sim ? "Streaming realistic HR and HRV" : "Try live features without a device"}</div>
+            </div>
+          </div>
+          <div className="row wrap" style={{ marginTop: 12 }}>
+            {sim ? <button className="btn" onClick={stopSimulator}>Stop</button> : <button className="btn" onClick={startSimulator}>Start simulator</button>}
+          </div>
+        </section>
+      </div>
 
       <Section title="Your data">
         <div className="row wrap">
-          <button className="btn" onClick={() => fileRef.current?.click()}>Import GPX files</button>
+          <button className="btn" onClick={() => fileRef.current?.click()}><Icon name="plus" size={15} /> Import GPX</button>
           <input ref={fileRef} type="file" accept=".gpx,application/gpx+xml" multiple hidden onChange={(e) => importGpx(e.target.files)} />
-          <button className="btn" onClick={loadDemo}>Load demo data</button>
-          <button className="btn" onClick={async () => download(`pulsetrail-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await store.exportAll()), "application/json")}>Export backup (JSON)</button>
-          <ConfirmButton label="Delete all data" confirmLabel="Tap again to delete everything" onConfirm={async () => { await store.clearAll(); await appData.reload(); setMsg("All local data deleted."); }} />
+          <button className="btn" onClick={loadDemo}><Icon name="sparkle" size={15} /> Load demo data</button>
+          <button className="btn" onClick={async () => download(`pulsetrail-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await store.exportAll()), "application/json")}><Icon name="download" size={15} /> Export backup</button>
+          <ConfirmButton label="Delete all data" confirmLabel="Tap again to delete everything" onConfirm={async () => { await store.clearAll().catch(() => undefined); await appData.reload(); setMsg("All local data deleted."); }} />
         </div>
         {msg && <p className="small">{msg}</p>}
-        <p className="tiny muted" style={{ marginBottom: 0 }}>Everything is stored locally in your browser (IndexedDB). Google access tokens are held in memory only and never saved.</p>
+        <p className="tiny muted" style={{ marginBottom: 0 }}><Icon name="lock" size={12} /> Everything stays in this browser. Google access tokens are held in memory only and never saved.</p>
       </Section>
     </div>
   );

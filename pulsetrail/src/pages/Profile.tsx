@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Icon } from "../components/Icon";
 import { Link } from "react-router-dom";
 import { ConfirmButton, Section } from "../components/ui";
 import { hrZones } from "../lib/metrics";
@@ -20,7 +21,7 @@ export function Profile() {
 
   return (
     <div className="stack" style={{ maxWidth: 860, margin: "0 auto" }}>
-      <div className="row"><h1>You</h1><span className="spacer" /><Link className="btn" to="/devices">⌚ Devices & data</Link></div>
+      <div className="row"><h1>You</h1><span className="spacer" /><Link className="btn" to="/devices"><Icon name="watch" size={16} /> Devices & data</Link></div>
       <Section title="Athlete">
         <div className="grid cols-3">
           <label className="field"><span>Name</span><input id="p-name" value={p.name} onChange={(e) => set("name", e.target.value)} /></label>
@@ -66,7 +67,7 @@ export function Profile() {
         </div>
       </Section>
       <div className="row" style={{ position: "sticky", bottom: 72, zIndex: 5 }}>
-        <span className="spacer" />{ok && <span className="small" style={{ color: "var(--good)" }}>Saved ✓</span>}
+        <span className="spacer" />{ok && <span className="small" style={{ color: "var(--good)" }}>Saved</span>}
         <button className="btn primary" onClick={async () => { await appData.saveProfile(p); setOk(true); }}>Save profile</button>
       </div>
       <GearSection />
@@ -101,7 +102,7 @@ function GearSection() {
         const used = activities.filter((a) => a.gearId === g.id).length;
         return (
           <div key={g.id} className="list-row" style={{ opacity: g.retired ? 0.6 : 1 }}>
-            <span style={{ fontSize: 24 }}>{g.kind === "shoes" ? "👟" : g.kind === "bike" ? "🚲" : "🎒"}</span>
+            <span className="sport-chip" style={{ color: "var(--accent)", background: "var(--accent-soft)" }}><Icon name={g.kind === "shoes" ? "shoe" : g.kind === "bike" ? "bike" : "layers"} size={18} /></span>
             <div className="grow">
               <div className="title">{g.name} {g.retired && <span className="pill">Retired</span>} {g.defaultFor.length > 0 && <span className="pill on">Default for {g.defaultFor.map((s) => SPORTS[s].label).join(", ")}</span>}</div>
               <div className="progress" style={{ margin: "6px 0 2px" }}><div style={{ width: `${pct}%`, background: pct >= 90 ? "var(--bad)" : pct >= 75 ? "var(--warn)" : undefined }} /></div>

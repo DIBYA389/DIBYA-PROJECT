@@ -7,7 +7,8 @@ import { join } from "node:path";
 
 const out = "dist-single/.vite";
 process.env.VITE_AUTO_DEMO = "1"; // open with sample data so the first screen isn't empty
-await build({ base: "./", logLevel: "warn", build: { outDir: out, emptyOutDir: true } });
+// Inline every asset (fonts included) as data URIs so the page is truly one file.
+await build({ base: "./", logLevel: "warn", build: { outDir: out, emptyOutDir: true, assetsInlineLimit: 100_000_000 } });
 
 const assets = join(out, "assets");
 const files = readdirSync(assets);
@@ -17,7 +18,8 @@ const jsFile = files.find((f) => f.endsWith(".js"));
 const js = readFileSync(join(assets, jsFile), "utf8").replace(/<\/script/gi, "<\\/script");
 
 const html = `<title>PulseTrail</title>
-<meta name="theme-color" content="#fc5200">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#090b0f">
 <style>
 ${css}
 </style>

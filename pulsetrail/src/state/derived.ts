@@ -102,7 +102,7 @@ export function useDerived(): Derived {
 }
 
 export const MEDAL: Record<1 | 2 | 3, { icon: string; label: string; color: string }> = {
-  1: { icon: "🥇", label: "PR", color: "#d4a017" },
-  2: { icon: "🥈", label: "2nd best", color: "#9ca3af" },
-  3: { icon: "🥉", label: "3rd best", color: "#b87333" },
+  1: { icon: "1", label: "PR", color: "#d4a017" },
+  2: { icon: "2", label: "2nd best", color: "#9ca3af" },
+  3: { icon: "3", label: "3rd best", color: "#b87333" },
 };

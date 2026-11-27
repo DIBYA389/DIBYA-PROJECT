@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Icon, SportIcon } from "../components/Icon";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { RouteMap } from "../components/RouteMap";
@@ -33,7 +34,7 @@ function SegmentList() {
   if (!segments.length) {
     return (
       <div className="card empty">
-        <div className="big">🏁</div>
+        <div className="empty-icon"><Icon name="flag" size={30} /></div>
         <h2>No segments yet</h2>
         <p className="muted">Open any activity with a GPS track and choose <b>Create segment</b>. PulseTrail then finds every time you've covered that stretch, past and future.</p>
       </div>
@@ -47,7 +48,7 @@ function SegmentList() {
         const last = [...efforts].sort((a, b) => b.startTime - a.startTime)[0];
         return (
           <Link key={s.id} to={`/segment/${s.id}`} className="list-row">
-            <span style={{ fontSize: 24 }}>{SPORTS[s.sport].icon}</span>
+            <SportIcon sport={s.sport} chip />
             <div className="grow">
               <div className="title">{s.name}</div>
               <div className="tiny muted">{f.distance(s.distance, u)} · {s.avgGrade.toFixed(1)}% avg grade · {f.elevation(s.elevationGain, u)} gain</div>
@@ -82,7 +83,7 @@ export function SegmentDetail() {
       <div className="card">
         <div className="row wrap">
           <div>
-            <div className="small muted">{SPORTS[seg.sport].icon} {SPORTS[seg.sport].label} segment</div>
+            <div className="small muted row" style={{ gap: 6 }}><SportIcon sport={seg.sport} size={15} /> {SPORTS[seg.sport].label} segment</div>
             <h1>{seg.name}</h1>
           </div>
           <span className="spacer" />
@@ -155,12 +156,12 @@ function RouteList() {
               <RouteThumb points={r.points} />
               <div className="body">
                 <div className="title" style={{ fontSize: 16, margin: 0 }}>{r.name}</div>
-                <div className="tiny muted">{SPORTS[r.sport].icon} {f.distance(r.distance, profile.units)} · est. {f.durationWords(r.distance / typicalSpeed(r.sport, activities))} · used {activities.filter((a) => a.routeId === r.id).length}×</div>
+                <div className="tiny muted">{SPORTS[r.sport].label} · {f.distance(r.distance, profile.units)} · est. {f.durationWords(r.distance / typicalSpeed(r.sport, activities))} · used {activities.filter((a) => a.routeId === r.id).length}×</div>
               </div>
             </Link>
           ))}
         </div>
-      ) : <div className="card empty"><div className="big">🗺️</div><h2>No routes yet</h2><Link className="btn primary" to="/routes/new">Create your first route</Link></div>}
+      ) : <div className="card empty"><div className="empty-icon"><Icon name="route" size={30} /></div><h2>No routes yet</h2><Link className="btn primary" to="/routes/new">Create your first route</Link></div>}
     </div>
   );
 }
@@ -244,7 +245,7 @@ ${r.points.map((p) => `<rtept lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}
     <div className="stack">
       <div className="card">
         <div className="row wrap">
-          <div><div className="small muted">{SPORTS[r.sport].icon} {SPORTS[r.sport].label} route</div><h1>{r.name}</h1></div>
+          <div><div className="small muted row" style={{ gap: 6 }}><SportIcon sport={r.sport} size={15} /> {SPORTS[r.sport].label} route</div><h1>{r.name}</h1></div>
           <span className="spacer" />
           <Link className="btn primary" to={`/record?route=${r.id}`}>● Record this route</Link>
           <button className="btn" onClick={() => download(`${r.name.replace(/\W+/g, "_")}.gpx`, gpx())}>Export GPX</button>

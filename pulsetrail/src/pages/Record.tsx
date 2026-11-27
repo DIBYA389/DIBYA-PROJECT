@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { RouteMap } from "../components/RouteMap";
+import { Icon, SportIcon } from "../components/Icon";
 import { ConfirmButton, Stat, useLiveHr, useNow, useZones } from "../components/ui";
 import { connectHeartRate } from "../devices/bleHeartRate";
 import { startSimulator } from "../devices/simulator";
@@ -93,11 +94,11 @@ export function Record() {
   return (
     <div className="rec-screen">
       <div className="stack">
-        <RouteMap points={r.points} follow={active} overlay={route?.points} className="map tall" />
+        <RouteMap points={r.points} follow={active} overlay={route?.points} className={active ? "map tall" : "map"} />
         <div className="row wrap small">
-          <span className={`pill ${r.gps === "good" || r.gps === "simulated" ? "good" : ""}`}>📡 {GPS_LABEL[r.gps]}{r.accuracy && r.gps !== "simulated" ? ` ±${Math.round(r.accuracy)} m` : ""}</span>
-          <span className={`pill ${hrNow ? "good" : ""}`}>♥ {hrNow ? `HR via ${hrSource}` : "No HR sensor"}</span>
-          {route && <span className="pill on">🗺️ {route.name}</span>}
+          <span className={`pill ${r.gps === "good" || r.gps === "simulated" ? "good" : ""}`}><Icon name="compass" size={13} /> {GPS_LABEL[r.gps]}{r.accuracy && r.gps !== "simulated" ? ` ±${Math.round(r.accuracy)} m` : ""}</span>
+          <span className={`pill ${hrNow ? "good" : ""}`}><Icon name="heart" size={13} /> {hrNow ? `HR via ${hrSource}` : "No HR sensor"}</span>
+          {route && <span className="pill on"><Icon name="route" size={13} /> {route.name}</span>}
           {r.autoPaused && <span className="pill on">Auto-paused</span>}
         </div>
         {r.gps === "denied" && <div className="banner small">Location isn't available here, so distance won't be tracked. Allow location access, or finish and restart with “Simulate GPS route” ticked.</div>}
@@ -110,7 +111,7 @@ export function Record() {
             <div className="sport-picker">
               {(Object.keys(SPORTS) as Sport[]).map((s) => (
                 <button key={s} className={sport === s ? "on" : ""} onClick={() => setSport(s)}>
-                  <span className="ico">{SPORTS[s].icon}</span>{SPORTS[s].label}
+                  <SportIcon sport={s} size={24} />{SPORTS[s].label}
                 </button>
               ))}
             </div>
@@ -142,7 +143,7 @@ export function Record() {
               <div style={{ fontSize: 48, fontWeight: 800, lineHeight: 1 }} className="num">{hrNow ?? "--"} <span style={{ fontSize: 16 }}>bpm</span></div>
             </div>
             <span className="spacer" />
-            <span className="beat" style={{ fontSize: 36 }}>{hrNow ? "♥" : "♡"}</span>
+            <span className={hrNow ? "beat" : ""}><Icon name="heart" size={40} strokeWidth={1.6} /></span>
           </div>
         </div>
 
@@ -153,7 +154,7 @@ export function Record() {
             <Stat size="lg" k={usesPace ? "Current pace" : "Current speed"} v={usesPace ? f.pace(rollD, rollT, u).replace(/ .*/, "") : f.speed(rollD, rollT, u)} />
             <Stat size="lg" k={usesPace ? "Avg pace" : "Avg speed"} v={usesPace ? f.pace(r.distance, r.movingTime, u).replace(/ .*/, "") : f.speed(r.distance, r.movingTime, u)} />
           </div>
-          {remaining !== undefined && <div className="small" style={{ marginTop: 10 }}>🗺️ <b>{f.distance(remaining, u)}</b> left on {route!.name}</div>}
+          {remaining !== undefined && <div className="small row" style={{ marginTop: 10, gap: 6 }}><Icon name="route" size={15} /> <b>{f.distance(remaining, u)}</b> left on {route!.name}</div>}
           {r.splitTimes.length > 0 && <div className="small muted" style={{ marginTop: 6 }}>Last split <b>{f.duration(r.splitTimes.at(-1)!)}</b> · {r.splitTimes.length} {f.distUnit(u)} done</div>}
         </div>
 
@@ -167,12 +168,12 @@ export function Record() {
         </div>
 
         <div className="row" style={{ justifyContent: "center", gap: 12 }}>
-          {r.status === "idle" && <button className="btn primary big" onClick={() => startRecording(sport)}>● Start {SPORTS[sport].label}</button>}
-          {r.status === "recording" && <button className="btn big" onClick={pauseRecording}>❚❚ Pause</button>}
+          {r.status === "idle" && <button className="btn primary big" onClick={() => startRecording(sport)}><Icon name="record" size={14} /> Start {SPORTS[sport].label}</button>}
+          {r.status === "recording" && <button className="btn big" onClick={pauseRecording}>Pause</button>}
           {r.status === "paused" && (
             <>
-              <button className="btn primary big" onClick={resumeRecording}>▶ Resume</button>
-              <button className="btn big" onClick={stopRecording}>■ Finish</button>
+              <button className="btn primary big" onClick={resumeRecording}>Resume</button>
+              <button className="btn big" onClick={stopRecording}>Finish</button>
             </>
           )}
         </div>
