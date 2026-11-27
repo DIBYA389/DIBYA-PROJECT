@@ -45,7 +45,7 @@ h3 { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacin
 .num { font-variant-numeric: tabular-nums; }
 
 /* ---------- Shell ---------- */
-.topbar { position: sticky; top: 0; z-index: 1000; background: var(--card); border-bottom: 1px solid var(--line); }
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 1000; background: var(--card); border-bottom: 1px solid var(--line); }
 .topbar-inner { max-width: 1200px; margin: 0 auto; height: 56px; display: flex; align-items: center; gap: 24px; padding: 0 16px; }
 .logo { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 20px; letter-spacing: -.02em; color: var(--accent); }
 .logo svg { width: 28px; height: 28px; }

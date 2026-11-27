@@ -23,6 +23,12 @@ Fitbit devices don't stream to third-party apps directly, so PulseTrail combines
    *Whether Fitbit Air can broadcast standard BLE heart rate depends on its firmware. Check the device settings for heart-rate sharing. If it can't, use channel 2.*
 2. **Google Health API (near-live).** Data is as fresh as the watch's last sync to the Fitbit app, which is usually every few minutes while the app is open. PulseTrail polls intraday heart rate every 60 s and syncs 30 days of daily metrics, sleep and exercise sessions.
 
+## Open it
+
+- **Hosted preview:** a private claude.ai Artifact link. It runs on demo data plus the heart-rate simulator. Its frame blocks Bluetooth, GPS, Google sign-in, map tiles and file downloads, so use the *Simulate GPS route* option to record.
+- **Full app (locally):** see *Run it* below.
+- **Your own hosted copy:** run `npm run build`, then upload the `dist/` folder to any static host (Netlify Drop, Vercel, Firebase Hosting, Cloudflare Pages). The app uses hash routes, so no server rewrites are needed. `npm run build:single` produces a one-file version in `dist-single/`.
+
 ## Run it
 
 ```bash

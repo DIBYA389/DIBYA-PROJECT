@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { RouteMap } from "../components/RouteMap";
-import { Section, Stat, ZoneBar, useZones } from "../components/ui";
+import { ConfirmButton, Section, Stat, ZoneBar, useZones } from "../components/ui";
 import * as f from "../lib/format";
 import { download, toGpx } from "../lib/gpx";
 import { BEST_EFFORT_DISTANCES, activeClock, bestEfforts, splits, timeInZones } from "../lib/metrics";
@@ -70,7 +70,7 @@ export function ActivityDetail() {
           </div>
           <span className="spacer" />
           {hasTrack && <button className="btn" onClick={() => download(`${a.name.replace(/\W+/g, "_")}.gpx`, toGpx(a))}>Export GPX</button>}
-          <button className="btn danger" onClick={async () => { if (confirm("Delete this activity?")) { await appData.deleteActivity(a.id); nav("/"); } }}>Delete</button>
+          <ConfirmButton label="Delete" confirmLabel="Tap again to delete" onConfirm={async () => { await appData.deleteActivity(a.id); nav("/"); }} />
         </div>
         <div className="stats" style={{ marginTop: 16 }}>
           {a.distance > 0 && <Stat size="lg" k="Distance" v={f.distance(a.distance, u)} />}

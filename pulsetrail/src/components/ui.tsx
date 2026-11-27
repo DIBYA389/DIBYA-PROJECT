@@ -143,6 +143,21 @@ export function ActivityCard({ a }: { a: Activity }) {
   );
 }
 
+/** Two-step button: first tap arms it, second tap within 4 s runs the action. */
+export function ConfirmButton({ label, confirmLabel = "Tap again to confirm", onConfirm, className = "btn danger" }: { label: string; confirmLabel?: string; onConfirm: () => void; className?: string }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  return (
+    <button className={className} onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))}>
+      {armed ? confirmLabel : label}
+    </button>
+  );
+}
+
 export function Section({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
     <section className="card">

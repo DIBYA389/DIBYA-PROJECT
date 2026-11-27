@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter, NavLink, Route, Routes } from "react-router-dom";
+import { HashRouter, NavLink, Route, Routes } from "react-router-dom";
 import { LiveHrPill } from "./components/ui";
 import { ActivityDetail } from "./pages/ActivityDetail";
 import { Devices } from "./pages/Devices";
@@ -11,6 +11,7 @@ import { Record } from "./pages/Record";
 import { Training } from "./pages/Training";
 import { appData } from "./state/app";
 import { rec } from "./state/recorder";
+import { loadDemo } from "./pages/Feed";
 import "./styles.css";
 
 const NAV = [
@@ -31,7 +32,12 @@ function Logo() {
 }
 
 function App() {
-  useEffect(() => void appData.reload(), []);
+  useEffect(() => {
+    void appData.reload().then(() => {
+      // Hosted preview build opens with sample data so the first screen shows what the app does.
+      if (import.meta.env.VITE_AUTO_DEMO && !appData.get().activities.length) void loadDemo();
+    });
+  }, []);
   const recording = rec.use((s) => s.status);
   // Warn before closing the tab mid-activity.
   useEffect(() => {
@@ -42,7 +48,7 @@ function App() {
   }, [recording]);
 
   return (
-    <BrowserRouter>
+    <HashRouter>
       <header className="topbar">
         <div className="topbar-inner">
           <Logo />
@@ -76,7 +82,7 @@ function App() {
           </NavLink>
         ))}
       </nav>
-    </BrowserRouter>
+    </HashRouter>
   );
 }
 

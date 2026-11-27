@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Section, useLiveHr } from "../components/ui";
+import { ConfirmButton, Section, useLiveHr } from "../components/ui";
 import { connectHeartRate, disconnectHeartRate } from "../devices/bleHeartRate";
 import { connectGoogle, disconnectGoogle, googleConfigured, startLivePolling, stopLivePolling, syncHistory } from "../devices/googleHealth";
 import { startSimulator, stopSimulator } from "../devices/simulator";
@@ -94,7 +94,7 @@ export function Devices() {
           <input ref={fileRef} type="file" accept=".gpx,application/gpx+xml" multiple hidden onChange={(e) => importGpx(e.target.files)} />
           <button className="btn" onClick={loadDemo}>Load demo data</button>
           <button className="btn" onClick={async () => download(`pulsetrail-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ activities: await store.activities(), daily: await store.daily(), profile: await store.profile() }), "application/json")}>Export backup (JSON)</button>
-          <button className="btn danger" onClick={async () => { if (confirm("Delete all activities, health data and settings stored on this device?")) { await store.clearAll(); await appData.reload(); setMsg("All local data deleted."); } }}>Delete all data</button>
+          <ConfirmButton label="Delete all data" confirmLabel="Tap again to delete everything" onConfirm={async () => { await store.clearAll(); await appData.reload(); setMsg("All local data deleted."); }} />
         </div>
         {msg && <p className="small">{msg}</p>}
         <p className="tiny muted" style={{ marginBottom: 0 }}>Everything is stored locally in your browser (IndexedDB). Google access tokens are held in memory only and never saved.</p>

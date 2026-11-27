@@ -16,9 +16,13 @@ export function startOfWeek(t = Date.now()) {
 
 export async function loadDemo() {
   const { activities, daily } = generateDemo(appData.get().profile);
-  await store.putActivities(activities);
-  await store.mergeDaily(daily);
-  await appData.reload();
+  try {
+    await store.putActivities(activities);
+    await store.mergeDaily(daily);
+    await appData.reload();
+  } catch {
+    appData.set({ activities: [...activities].reverse(), daily, loaded: true });
+  }
 }
 
 export function Feed() {

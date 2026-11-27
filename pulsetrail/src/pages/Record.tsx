@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { RouteMap } from "../components/RouteMap";
-import { Stat, useLiveHr, useNow, useZones } from "../components/ui";
+import { ConfirmButton, Stat, useLiveHr, useNow, useZones } from "../components/ui";
 import { connectHeartRate } from "../devices/bleHeartRate";
 import { startSimulator } from "../devices/simulator";
 import * as f from "../lib/format";
@@ -46,7 +46,7 @@ export function Record() {
           <label className="field"><span>Title</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder={`${f.timeOfDayName(r.startedAt ?? Date.now())} ${SPORTS[r.sport].label}`} /></label>
           <label className="field"><span>How did it go?</span><textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
           <div className="row">
-            <button className="btn danger" onClick={() => confirm("Discard this activity?") && discardRecording()}>Discard</button>
+            <ConfirmButton label="Discard" confirmLabel="Tap again to discard" onConfirm={discardRecording} />
             <span className="spacer" />
             <button className="btn" onClick={resumeRecording}>Resume</button>
             <button className="btn primary" onClick={async () => { const a = await saveRecording(name, notes); nav(a ? `/activity/${a.id}` : "/"); }}>Save activity</button>
@@ -65,6 +65,7 @@ export function Record() {
           <span className={`pill ${hrNow ? "good" : ""}`}>♥ {hrNow ? `HR via ${hrSource}` : "No HR sensor"}</span>
           {r.autoPaused && <span className="pill on">Auto-paused</span>}
         </div>
+        {r.gps === "denied" && <div className="banner small">Location isn't available here, so distance won't be tracked. Allow location access, or finish and restart with “Simulate GPS route” ticked.</div>}
       </div>
 
       <div className="stack">
