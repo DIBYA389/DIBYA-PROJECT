@@ -12,6 +12,7 @@ import { SPORTS, type Activity } from "../lib/types";
 import { appData } from "../state/app";
 import { useDerived } from "../state/derived";
 import { STRAIN_COLOR, TodayMini } from "./Today";
+import { CoachInsights, TodaysWorkout } from "./Coach";
 
 export function startOfWeek(t = Date.now()) {
   const d = new Date(t);
@@ -159,6 +160,8 @@ export function Feed() {
       {(activities.length > 0 || daily.length > 0 || hrNow !== undefined) && (
         <aside className="right stack">
           <TodayMini />
+          <TodaysWorkout compact />
+          <CoachInsights />
           {hrNow !== undefined && (
             <Link to="/today" className="card" style={{ display: "block" }}>
               <div className="card-head"><h3>Heart rate</h3><span className="pill on"><span className="dot live" /> {hrSource}</span></div>

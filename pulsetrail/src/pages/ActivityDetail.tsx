@@ -9,6 +9,7 @@ import * as f from "../lib/format";
 import { download, toGpx } from "../lib/gpx";
 import { BEST_EFFORT_DISTANCES, activeClock, gradeAdjustedDistance, splits, summarize, timeInZones } from "../lib/metrics";
 import { segmentFromActivity } from "../lib/segments";
+import { aerobicDecoupling, detectIntervals, efficiencyFactor, matchedActivities } from "../lib/performance";
 import { SPORTS, type Activity, type Sport } from "../lib/types";
 import { appData } from "../state/app";
 import { useDerived } from "../state/derived";
@@ -58,12 +59,16 @@ export function ActivityDetail() {
     const gapDist = a.sport === "run" || a.sport === "hike" || a.sport === "walk" ? gradeAdjustedDistance(pts) : undefined;
     // Rides split every 5 km / 5 mi so long rides stay readable.
     const splitLen = f.splitLength(u) * (a.sport === "ride" ? 5 : 1);
-    return { series, z: timeInZones(pts, zones), sp: splits(pts, splitLen), splitLen, usesPace, gapDist };
+    const reps = a.sport === "run" || a.sport === "ride" ? detectIntervals(pts) : [];
+    const decoupling = pts.some((p) => p.hr !== undefined) && a.distance > 0 ? aerobicDecoupling(pts) : undefined;
+    return { series, z: timeInZones(pts, zones), sp: splits(pts, splitLen), splitLen, usesPace, gapDist, reps, decoupling };
   }, [a, zones, u]);
 
   if (!a || !analysis) return <div className="card empty"><h2>Activity not found</h2><Link className="btn" to="/">Back to feed</Link></div>;
 
-  const { series, z, sp, splitLen, usesPace, gapDist } = analysis;
+  const { series, z, sp, splitLen, usesPace, gapDist, reps, decoupling } = analysis;
+  const ef = efficiencyFactor(a);
+  const matched = matchedActivities(a, activities);
   const fastest = Math.min(...sp.map((s) => s.time / s.distance));
   const hasHr = a.points.some((p) => p.hr !== undefined);
   const hasEle = a.points.some((p) => p.ele !== undefined);
@@ -118,6 +123,8 @@ export function ActivityDetail() {
           {a.load !== undefined && <Stat k="Relative effort" v={a.load} />}
           {a.calories !== undefined && <Stat k="Calories" v={a.calories.toLocaleString()} />}
           {a.rpe && <Stat k="Perceived exertion" v={`${a.rpe}/10 · ${RPE_LABEL[a.rpe]}`} />}
+          {ef !== undefined && <Stat k="Efficiency factor" v={ef.toFixed(2)} />}
+          {decoupling !== undefined && <Stat k="HR drift (decoupling)" v={<span style={{ color: decoupling < 5 ? "var(--good)" : decoupling < 10 ? "var(--warn)" : "var(--bad)" }}>{decoupling >= 0 ? "+" : ""}{decoupling.toFixed(1)}%</span>} />}
           <Stat k="Elapsed" v={f.duration(a.elapsedTime)} />
         </div>
         {achievements.length > 0 && (
@@ -201,6 +208,48 @@ export function ActivityDetail() {
           )}
         </Section>
       )}
+
+      {reps.length > 0 && (
+        <Section title={`Intervals · ${reps.filter((r) => r.kind === "work").length} reps detected`}>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Rep</th><th>Distance</th><th>Time</th><th>{usesPace ? "Pace" : "Speed"}</th><th>Avg HR</th></tr></thead>
+              <tbody>
+                {reps.map((r) => (
+                  <tr key={`${r.kind}-${r.index}`} style={{ cursor: "pointer", opacity: r.kind === "recovery" ? 0.55 : 1 }} onMouseEnter={() => setShowEffort([r.startIndex, r.endIndex])} onMouseLeave={() => setShowEffort(undefined)} onClick={() => setShowEffort([r.startIndex, r.endIndex])}>
+                    <td>{r.kind === "work" ? <b>Rep {r.index}</b> : <span className="tiny">{r.label ?? "Recovery"}</span>}</td>
+                    <td className="num">{f.distance(r.distance, u)}</td>
+                    <td className="num">{f.duration(r.time)}</td>
+                    <td className="num">{usesPace ? f.pace(r.distance, r.time, u) : f.speed(r.distance, r.time, u)}</td>
+                    <td className="num">{r.avgHr ? Math.round(r.avgHr) : "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="tiny muted" style={{ marginBottom: 0 }}>Found automatically from changes in your pace. Hover or tap a rep to see it on the map.</p>
+        </Section>
+      )}
+
+      {matched.length > 0 && (() => {
+        const all = [...matched, a].sort((x, y) => x.startTime - y.startTime);
+        const rank = [...all].sort((x, y) => x.movingTime / x.distance - y.movingTime / y.distance).findIndex((x) => x.id === a.id) + 1;
+        return (
+          <Section title={`Matched activities · ${all.length} on this route`} right={<span className={`pill ${rank === 1 ? "on" : ""}`}>{rank === 1 ? "Fastest yet" : `${rank}${rank === 2 ? "nd" : rank === 3 ? "rd" : "th"} fastest`}</span>}>
+            <ResponsiveContainer width="100%" height={180}>
+              <LineChart data={all.map((x) => ({ date: new Date(x.startTime).toLocaleDateString([], { month: "short", day: "numeric" }), pace: +(x.movingTime / (x.distance / f.splitLength(u)) / 60).toFixed(2), me: x.id === a.id }))}>
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="date" minTickGap={20} />
+                <YAxis reversed width={40} domain={["dataMin - 0.2", "dataMax + 0.2"]} tickFormatter={paceFmt} />
+                <Tooltip formatter={(v: number) => [`${paceFmt(v)} /${f.distUnit(u)}`, "Avg pace"]} />
+                <Line dataKey="pace" stroke="#ff9b3d" strokeWidth={2} isAnimationActive={false}
+                  dot={(p: { cx?: number; cy?: number; payload?: { me: boolean } }) => <circle key={`${p.cx}-${p.cy}`} cx={p.cx} cy={p.cy} r={p.payload?.me ? 7 : 3} fill={p.payload?.me ? "#ff5a1f" : "#ff9b3d"} stroke={p.payload?.me ? "#fff" : "none"} strokeWidth={2} />} />
+              </LineChart>
+            </ResponsiveContainer>
+            <p className="tiny muted" style={{ marginBottom: 0 }}>Average pace on this route over time (higher is faster). The large dot is this activity.</p>
+          </Section>
+        );
+      })()}
 
       {efforts.length > 0 && (
         <Section title={`Segments · ${efforts.length}`}>

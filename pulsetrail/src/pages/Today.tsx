@@ -11,6 +11,8 @@ import { dayKey, timeInZones, zoneOf } from "../lib/metrics";
 import { JOURNAL_BEHAVIOURS, type JournalEntry } from "../lib/types";
 import { appData } from "../state/app";
 import { useDerived } from "../state/derived";
+import { bodySignals } from "../lib/insights";
+import { TodaysWorkout } from "./Coach";
 
 export const STRAIN_COLOR = "#4f8cff";
 export const SLEEP_COLOR = "#9b8cff";
@@ -189,6 +191,28 @@ function headline(day?: BodyDay): string {
   return "Run down. Make today about recovery";
 }
 
+export function BodySignalsCard() {
+  const { daily } = appData.use();
+  const key = dayKey(Date.now());
+  const today = daily.find((d) => d.date === key);
+  const s = bodySignals(today, daily.filter((d) => d.date < key));
+  const color = s.level === 2 ? "var(--bad)" : s.level === 1 ? "var(--warn)" : "var(--good)";
+  return (
+    <Section title="Body signals" right={<span className={`pill ${s.level === 2 ? "bad" : s.level === 0 ? "good" : ""}`} style={s.level === 1 ? { color: "var(--warn)" } : undefined}>{s.level === 2 ? "Elevated" : s.level === 1 ? "Watch" : "All clear"}</span>}>
+      <div className="conn-card">
+        <span className="conn-icon" style={{ color, borderColor: `color-mix(in srgb, ${color} 40%, transparent)` }}><Icon name={s.level ? "alert" : "check"} size={22} /></span>
+        <p className="small" style={{ margin: 0 }}>{s.headline}</p>
+      </div>
+      {s.signals.length > 0 && (
+        <table style={{ marginTop: 10 }}>
+          <tbody>{s.signals.map((x) => <tr key={x.key}><td>{x.label}</td><td className="num"><b>{x.value}</b></td><td className="tiny muted">{x.baseline}</td></tr>)}</tbody>
+        </table>
+      )}
+      <p className="tiny muted" style={{ marginBottom: 0 }}>Compares this morning's resting HR, HRV, breathing rate, skin temperature and SpO₂ with your last 30 days. Not a medical test.</p>
+    </Section>
+  );
+}
+
 function Overview() {
   const { body, today } = useDerived();
   const { activities, journal } = appData.use();
@@ -207,6 +231,10 @@ function Overview() {
       {!loggedYesterday && (
         <Link to="/today/journal" className="banner small"><Icon name="journal" size={20} /><span><b>Log yesterday's journal.</b> Takes 10 seconds and teaches PulseTrail what helps your recovery.</span></Link>
       )}
+      <div className="grid cols-2">
+        <TodaysWorkout />
+        <BodySignalsCard />
+      </div>
       <div className="grid cols-2">
         {today && <StrainCoach day={today} />}
         {today && <SleepPlanner day={today} body={body} />}

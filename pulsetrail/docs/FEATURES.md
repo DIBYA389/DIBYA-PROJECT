@@ -33,7 +33,7 @@ PulseTrail is an original app. It takes ideas from the recovery-wearable and soc
 | **Relative effort** | HR-based effort score | ✅ | Banister TRIMP |
 | **Perceived exertion** | RPE 1–10 slider | ✅ | Saved with the activity and used for load when there's no HR |
 | **Segments** | User-created stretches, automatic matching, leaderboards, PR medals | ✅ | Create from any activity with two sliders. Matching: pass within 30 m of start and end, cover 80–130 % of the length, and pass 3 checkpoints within 50 m, so the wrong direction doesn't count. The leaderboard is your own efforts, with 🥇🥈🥉 for historical rank |
-| **Live segments** | Real-time comparison with your PR during a ride or run | ✗ | Planned. It needs incremental matching in the recorder |
+| **Live segments** | Real-time comparison with your PR during a ride or run | ✅ | The recorder detects a segment start within 22 m, tracks progress along the segment polyline (allowing only small backwards movement), shows ahead/behind against an even-paced PR line, announces start and finish by voice, and abandons if you leave the path by more than 60 m |
 | **Best efforts** | Fastest 400 m to marathon within any run | ✅ | Interpolated sliding window. Shows PR, 2nd and 3rd medals at the time of the run |
 | **Achievements** | PRs and top-3 medals on the activity | ✅ | Best efforts, segment efforts, longest activity, biggest climb |
 | **Routes / route builder** | Plan routes on a map, follow them, export GPX | ◐ | Click to add points, close the loop, or mirror for out-and-back. Saved routes can be followed during recording, with distance remaining, and exported as GPX. **No road snapping**: that needs a routing service (OSRM, GraphHopper or Mapbox) |
@@ -46,6 +46,22 @@ PulseTrail is an original app. It takes ideas from the recovery-wearable and soc
 | **Streaks** | Consecutive active weeks | ✅ | Calculated with calendar arithmetic so DST changes don't break it |
 | **Kudos** | Social reactions | ◐ | Local only |
 | Followers, clubs, comments, global leaderboards, beacon / live location sharing, global heatmap | Social network features | ✗ | These need a multi-user backend with accounts, privacy zones and moderation. The data model is ready for one |
+
+## Coach & performance (training-platform features)
+
+| Concept | Reference products | PulseTrail | How |
+|---|---|---|---|
+| **Race predictor** | Garmin, Strava, TrainingPeaks | ✅ | Daniels & Gilbert VDOT from your best effort (≥ 1 mile, last 90 days). Predicted times come from inverting the VDOT equation by bisection, with a Riegel (T·(D₂/D₁)^1.06) cross-check. Unit tests match Daniels' published VDOT-50 table to within seconds (5K) and about 1–2 minutes (marathon) |
+| **Training pace zones** | Daniels' Running Formula | ✅ | Easy, Marathon, Threshold, Interval and Repetition paces at 59–74 / 75–84 / 83–88 / 95–100 / 105–110 % of VDOT |
+| **Adaptive training plan** | Garmin Coach, Runna, WHOOP Strain Coach | ✅ | 5K, 10K, half or marathon over 4–24 weeks with 3–6 runs a week. Base → build → peak → taper, ≤ 10 % weekly ramp, a cut-back week every 4th week, a long run of 28–32 % capped by distance, and phase-specific quality sessions at your paces. **Adapts daily to recovery**: on a red day a key session becomes a recovery run; on yellow the main set is trimmed by about 20 %. Runs are matched to workouts automatically (≥ 70 % of target = done) |
+| **Injury risk (ACWR)** | WHOOP, Firstbeat, sports-science staff | ✅ | Acute (7-day) ÷ chronic (28-day) daily load. 0.8–1.3 is the sweet spot and > 1.5 is high risk (Gabbett 2016). The first 4 weeks of history are hidden while the baseline fills |
+| **Monotony & strain** | TrainingPeaks / Foster | ✅ | Weekly mean ÷ SD of daily load; strain = weekly load × monotony. A warning line at 2 |
+| **Aerobic efficiency** | TrainingPeaks (EF) | ✅ | Speed (m/min) ÷ average HR for each run, with a 5-run rolling trend |
+| **Aerobic decoupling (Pa:HR)** | TrainingPeaks | ✅ | Speed/HR ratio in the first vs second half, skipping the first 10 % for HR lag. < 5 % is good |
+| **Interval detection** | Strava (laps), Garmin | ✅ | Speed smoothed over 20 s; work = faster than the midpoint between median and 90th-percentile speed, lasting ≥ 45 s and ≥ 150 m. Short surges merge into recoveries, and warm-up and cool-down are labelled. Needs ≥ 3 reps |
+| **Matched activities** | Strava | ✅ | Same planned route, or same start (±100 m) and distance (±8 %). Chart of average pace over time with your rank |
+| **Body signals** | WHOOP Health Monitor, Oura symptom radar | ✅ | Needs ≥ 14 days of baseline. Flags RHR ≥ +max(3 bpm, 1.5 SD), HRV ≤ −max(15 %, 1.5 SD), breathing ≥ +1 rpm, skin temp ≥ +0.5 °C and SpO₂ ≤ −2 points. Two or more flags = elevated. Worded as non-diagnostic |
+| **Coach insights** | WHOOP weekly report, Strava Athlete Intelligence | ✅ | Rule-based and ranked: HRV and RHR trends (7 vs prior 28 days), sleep consistency and debt, load ratio, efficiency trend, PRs this week, and your best-recovered weekday |
 
 ## Data sources
 

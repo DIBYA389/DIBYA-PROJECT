@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { Icon, Medal, SPORT_COLOR, SportIcon } from "../components/Icon";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Dial, Section, Stat } from "../components/ui";
+import { Dial, Section, Stat, Tabs } from "../components/ui";
+import { PerformanceTab, PlanTab } from "./Coach";
 import { estimateVo2max, fitnessAge } from "../lib/body";
 import { challengeProgress, monthKey, monthLabel, trophyCase, weekStreak } from "../lib/challenges";
 import * as f from "../lib/format";
@@ -13,6 +14,17 @@ import { startOfWeek } from "./Feed";
 
 
 export function Training() {
+  const { tab = "overview" } = useParams();
+  return (
+    <div className="stack">
+      <div className="row wrap"><h1>Progress</h1></div>
+      <Tabs items={[{ to: "/progress", label: "Overview", end: true }, { to: "/progress/plan", label: "Training plan" }, { to: "/progress/performance", label: "Performance" }]} />
+      {tab === "plan" ? <PlanTab /> : tab === "performance" ? <PerformanceTab /> : <ProgressOverview />}
+    </div>
+  );
+}
+
+function ProgressOverview() {
   const { activities, profile } = appData.use();
   const u = profile.units;
   const [range, setRange] = useState(90);
@@ -77,7 +89,6 @@ export function Training() {
 
   return (
     <div className="stack">
-      <h1>Progress</h1>
       <ProgressHeader />
       <Challenges />
       <Section

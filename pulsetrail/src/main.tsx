@@ -96,6 +96,7 @@ function App() {
           <Route path="/health" element={<Navigate to="/today" replace />} />
           <Route path="/record" element={<Record />} />
           <Route path="/progress" element={<Training />} />
+          <Route path="/progress/:tab" element={<Training />} />
           <Route path="/training" element={<Navigate to="/progress" replace />} />
           <Route path="/explore" element={<Explore />} />
           <Route path="/explore/:tab" element={<Explore />} />

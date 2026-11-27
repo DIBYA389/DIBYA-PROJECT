@@ -11,10 +11,10 @@ PulseTrail has a dark-first design with a matching light theme. Fonts and icons 
 | Area | What you get |
 |---|---|
 | **Home** | Activity feed with strain, achievement medals and route thumbnails; a week-at-a-glance bar chart; week streak; Sleep, Recovery and Strain dials; challenge progress |
-| **Today** | **Overview**: Sleep %, Recovery % (green/yellow/red) and Strain (0–21) dials, a strain coach with a target band, tonight's sleep planner (Peak, Perform, Get by), live HR with stress (0–3) and live HRV, and a health monitor vs your 30-day baseline. **Sleep**: performance, need breakdown, efficiency, consistency, restorative %, debt, stages, 14 nights vs need. **Recovery**: per-input contributions, 30-day zones, HRV and RHR trends. **Strain**: per-activity breakdown, zone minutes, strain vs recovery. **Journal**: daily yes/no habits and insights on next-day recovery. **Trends**: week, month or quarter vs the previous period |
-| **Record** | GPS (or simulated) recording with HR-zone colouring, pace, auto-pause, voice splits, **follow a planned route** with distance remaining, **live day strain vs target**; set perceived exertion and gear when saving |
-| **Activity** | Linked map and charts; splits; HR zones; **grade-adjusted pace**; strain; best efforts with medals; **segment efforts**; achievements; **create a segment** from any stretch; edit title, sport, gear, RPE and notes; GPX export |
-| **Progress** | **VO₂max and fitness age**, week streak, **monthly challenges**, fitness/fatigue/form (CTL/ATL/TSB), weekly volume by sport, 20-week training log, YTD totals, running PRs, **trophy case** |
+| **Today** | **Overview**: Sleep %, Recovery % (green/yellow/red) and Strain (0–21) dials, a strain coach with a target band, tonight's sleep planner (Peak, Perform, Get by), **today's planned workout adapted to recovery**, **body signals** (early warning when several vitals leave your normal range), live HR with stress (0–3) and live HRV, and a health monitor vs your 30-day baseline. **Sleep**: performance, need breakdown, efficiency, consistency, restorative %, debt, stages, 14 nights vs need. **Recovery**: per-input contributions, 30-day zones, HRV and RHR trends. **Strain**: per-activity breakdown, zone minutes, strain vs recovery. **Journal**: daily yes/no habits and insights on next-day recovery. **Trends**: week, month or quarter vs the previous period |
+| **Record** | GPS (or simulated) recording with HR-zone colouring, pace, auto-pause, voice splits, **follow a planned route** with distance remaining, **live segments** (ahead/behind your record, with voice cues), **live day strain vs target**; set perceived exertion and gear when saving |
+| **Activity** | Linked map and charts; splits; HR zones; **automatic interval detection**; **aerobic decoupling and efficiency factor**; **matched activities on the same route**; **grade-adjusted pace**; strain; best efforts with medals; **segment efforts**; achievements; **create a segment** from any stretch; edit title, sport, gear, RPE and notes; GPX export |
+| **Progress** | **Overview**: VO₂max and fitness age, week streak, monthly challenges, fitness/fatigue/form, weekly volume, training log, PRs, trophy case. **Training plan**: an adaptive 5K–marathon plan that adjusts each day to your recovery, with automatic workout matching. **Performance**: VDOT race predictor (with Riegel check), Daniels training paces, injury-risk load ratio (ACWR), monotony and strain, aerobic-efficiency trend |
 | **Explore** | **Segments** with automatic matching across all activities, your leaderboard and effort history; **route builder** (click to draw, close loop, out-and-back, GPX); **personal heatmap** |
 | **You** | Profile, HR zones, sleep baseline and wake time, goals, journal questions, **gear** with mileage and replacement alerts |
 | **Devices** | Google Health sign-in, history sync, live HR polling; Bluetooth HR with auto-reconnect and battery; HR simulator; GPX import; full JSON backup; delete all |
@@ -39,7 +39,7 @@ Fitbit devices don't stream to third-party apps directly, so PulseTrail combines
 cd pulsetrail
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 45 unit tests (analytics, body metrics, segments, BLE parser, Google normaliser)
+npm test           # 66 unit tests (analytics, body metrics, segments, race prediction vs Daniels tables, plans, load, live segments, BLE parser, Google normaliser)
 npm run build      # production bundle in dist/
 ```
 
@@ -93,4 +93,4 @@ src/
 
 ## Roadmap ideas
 
-Live segments during recording, road-snapped route building (OSRM or GraphHopper), all-day stress history, naps in sleep need, a social backend (followers, clubs, comments, shared leaderboards), Health Connect and HealthKit via Capacitor, Google Health webhooks, and a training-plan generator.
+Road-snapped route building (OSRM or GraphHopper), all-day stress history, naps in sleep need, a social backend (followers, clubs, comments, shared leaderboards), Health Connect and HealthKit via Capacitor, Google Health webhooks, and a training-plan generator.

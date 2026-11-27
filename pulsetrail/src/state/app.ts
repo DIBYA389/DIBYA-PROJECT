@@ -1,6 +1,7 @@
 import { store } from "../lib/db";
 import { DEFAULT_PROFILE, type Activity, type DailyHealth, type Gear, type JournalEntry, type Profile, type Route, type Segment } from "../lib/types";
 import { createStore } from "./createStore";
+import type { Plan } from "../lib/plan";
 
 interface AppState {
   loaded: boolean;
@@ -11,6 +12,7 @@ interface AppState {
   segments: Segment[];
   routes: Route[];
   journal: JournalEntry[];
+  plan?: Plan;
 }
 
 const s = createStore<AppState>({ loaded: false, activities: [], daily: [], profile: DEFAULT_PROFILE, gear: [], segments: [], routes: [], journal: [] });
@@ -22,16 +24,20 @@ export const appData = {
   ...s,
   async reload() {
     try {
-      const [activities, daily, profile, gear, segments, routes, journal] = await Promise.all([
-        store.activities(), store.daily(), store.profile(), store.list("gear"), store.list("segments"), store.list("routes"), store.list("journal"),
+      const [activities, daily, profile, gear, segments, routes, journal, plan] = await Promise.all([
+        store.activities(), store.daily(), store.profile(), store.list("gear"), store.list("segments"), store.list("routes"), store.list("journal"), store.getKv<Plan>("plan"),
       ]);
       journal.sort((a, b) => a.date.localeCompare(b.date));
-      s.set({ loaded: true, activities, daily, profile: { ...DEFAULT_PROFILE, ...profile }, gear, segments, routes, journal });
+      s.set({ loaded: true, activities, daily, profile: { ...DEFAULT_PROFILE, ...profile }, gear, segments, routes, journal, plan });
     } catch (e) {
       // Storage blocked (private window, sandboxed preview): keep working in memory for this session.
       console.warn("[storage] unavailable, running in memory", e);
       s.set({ loaded: true });
     }
+  },
+  async savePlan(plan: Plan | undefined) {
+    await (plan ? store.setKv("plan", plan) : store.delKv("plan")).catch(() => undefined);
+    s.set({ plan });
   },
   async saveProfile(p: Profile) {
     await store.setProfile(p).catch(() => undefined);

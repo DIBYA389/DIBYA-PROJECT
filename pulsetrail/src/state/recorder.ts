@@ -11,6 +11,8 @@ import { setSimEffort } from "../devices/simulator";
 import { appData } from "./app";
 import { createStore } from "./createStore";
 import { live } from "./live";
+import { derive } from "./derived";
+import { LiveSegmentTracker, type LiveSegment, type LiveSegmentResult } from "../lib/liveSegments";
 
 export type RecStatus = "idle" | "recording" | "paused" | "finished";
 
@@ -29,6 +31,10 @@ interface RecState {
   settings: { autoPause: boolean; voice: boolean; simulateGps: boolean };
   /** Planned route being followed, if any. */
   routeId?: string;
+  /** Segment currently being ridden/run, with live comparison to the PR. */
+  liveSeg?: LiveSegment;
+  segResults: LiveSegmentResult[];
+  upcomingSeg?: { name: string; meters: number };
 }
 
 export const rec = createStore<RecState>({
@@ -42,7 +48,11 @@ export const rec = createStore<RecState>({
   lastSplitAt: 0,
   splitTimes: [],
   settings: { autoPause: true, voice: true, simulateGps: false },
+  segResults: [],
 });
+
+let tracker: LiveSegmentTracker | undefined;
+const fmt = (s: number) => `${Math.floor(s / 60)} minutes ${Math.round(s % 60)} seconds`;
 
 let watchId: number | undefined;
 let tickTimer: number | undefined;
@@ -143,7 +153,21 @@ function tick() {
     const unit = splitM === 1000 ? "kilometer" : "mile";
     speak(`${splitTimes.length} ${unit}${splitTimes.length > 1 ? "s" : ""}. Split ${Math.floor(splitSec / 60)} minutes ${Math.round(splitSec % 60)} seconds.${hr ? ` Heart rate ${hr}.` : ""}`);
   }
-  rec.set({ points: [...s.points, point], distance, movingTime, autoPaused, lastSplitAt, splitTimes });
+  // Live segments
+  let { segResults } = s;
+  let liveSeg = s.liveSeg, upcomingSeg = s.upcomingSeg;
+  if (tracker && !paused) {
+    const u = tracker.update(pos, movingTime);
+    liveSeg = u.active;
+    upcomingSeg = u.active ? undefined : u.upcoming;
+    if (u.started) speak(`Segment start: ${u.started.name}.${u.started.prTime ? ` Your record is ${fmt(u.started.prTime)}.` : ""}`);
+    if (u.finished) {
+      segResults = [...segResults, u.finished];
+      const f = u.finished;
+      speak(`${f.name} complete in ${fmt(f.time)}. ${f.prTime === undefined ? "First effort recorded." : f.isPr ? `New personal record, ${Math.round(f.prTime - f.time)} seconds faster!` : `${Math.round(f.time - f.prTime)} seconds off your record.`}`);
+    }
+  }
+  rec.set({ points: [...s.points, point], distance, movingTime, autoPaused, lastSplitAt, splitTimes, liveSeg, upcomingSeg, segResults });
 }
 
 export async function startRecording(sport: Sport) {
@@ -151,7 +175,14 @@ export async function startRecording(sport: Sport) {
   stillSince = undefined;
   const route = appData.get().routes.find((r) => r.id === rec.get().routeId);
   simRoute = route && route.points.length > 1 ? polylineSampler(route.points) : loopRoute(0);
-  rec.set({ status: "recording", sport, points: [], distance: 0, movingTime: 0, startedAt: Date.now(), autoPaused: false, lastSplitAt: 0, splitTimes: [] });
+  // Live segments for this sport (foot sports share run segments), seeded with current PRs.
+  const { activities, segments, daily, profile } = appData.get();
+  const foot = (x: Sport) => x === "run" || x === "walk" || x === "hike";
+  const segs = segments.filter((g) => g.sport === sport || (foot(g.sport) && foot(sport)));
+  const prs = new Map<string, number>();
+  derive(activities, segments, daily, profile).effortsBySegment.forEach((list, id) => list[0] && prs.set(id, list[0].time));
+  tracker = segs.length ? new LiveSegmentTracker(segs, prs) : undefined;
+  rec.set({ status: "recording", sport, points: [], distance: 0, movingTime: 0, startedAt: Date.now(), autoPaused: false, lastSplitAt: 0, splitTimes: [], liveSeg: undefined, upcomingSeg: undefined, segResults: [] });
   startGps();
   setSimEffort(sport === "walk" ? 0.4 : sport === "workout" ? 0.65 : 0.72);
   tickTimer = window.setInterval(tick, 1000);
@@ -216,5 +247,6 @@ export async function saveRecording(name?: string, notes?: string, extra: Pick<A
 
 export function discardRecording() {
   stopRecording();
-  rec.set({ status: "idle", points: [], distance: 0, movingTime: 0, gps: "off", splitTimes: [], lastSplitAt: 0, routeId: undefined });
+  rec.set({ status: "idle", points: [], distance: 0, movingTime: 0, gps: "off", splitTimes: [], lastSplitAt: 0, routeId: undefined, liveSeg: undefined, upcomingSeg: undefined, segResults: [] });
+  tracker = undefined;
 }

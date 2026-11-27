@@ -75,6 +75,15 @@ export const store = {
   async remove(name: ListStore, key: string) {
     await (await db()).delete(name, key);
   },
+  async getKv<T>(key: string): Promise<T | undefined> {
+    return (await (await db()).get("kv", key)) as T | undefined;
+  },
+  async setKv(key: string, v: unknown) {
+    await (await db()).put("kv", v, key);
+  },
+  async delKv(key: string) {
+    await (await db()).delete("kv", key);
+  },
   async profile(): Promise<Profile | undefined> {
     return (await (await db()).get("kv", "profile")) as Profile | undefined;
   },
@@ -87,10 +96,10 @@ export const store = {
   },
   async exportAll() {
     const d = await db();
-    const [activities, daily, gear, segments, routes, journal, profile] = await Promise.all([
-      store.activities(), d.getAll("daily"), d.getAll("gear"), d.getAll("segments"), d.getAll("routes"), d.getAll("journal"), store.profile(),
+    const [activities, daily, gear, segments, routes, journal, profile, plan] = await Promise.all([
+      store.activities(), d.getAll("daily"), d.getAll("gear"), d.getAll("segments"), d.getAll("routes"), d.getAll("journal"), store.profile(), store.getKv("plan"),
     ]);
-    return { version: 2, exportedAt: new Date().toISOString(), profile, activities, daily, gear, segments, routes, journal };
+    return { version: 2, exportedAt: new Date().toISOString(), profile, activities, daily, gear, segments, routes, journal, plan };
   },
 };
 

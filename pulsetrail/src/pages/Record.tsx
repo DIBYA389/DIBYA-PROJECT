@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { RouteMap } from "../components/RouteMap";
-import { Icon, SportIcon } from "../components/Icon";
+import { Icon, Medal, SportIcon } from "../components/Icon";
 import { ConfirmButton, Stat, useLiveHr, useNow, useZones } from "../components/ui";
 import { connectHeartRate } from "../devices/bleHeartRate";
 import { startSimulator } from "../devices/simulator";
@@ -157,6 +157,36 @@ export function Record() {
           {remaining !== undefined && <div className="small row" style={{ marginTop: 10, gap: 6 }}><Icon name="route" size={15} /> <b>{f.distance(remaining, u)}</b> left on {route!.name}</div>}
           {r.splitTimes.length > 0 && <div className="small muted" style={{ marginTop: 6 }}>Last split <b>{f.duration(r.splitTimes.at(-1)!)}</b> · {r.splitTimes.length} {f.distUnit(u)} done</div>}
         </div>
+
+        {r.liveSeg && (
+          <div className="card" style={{ borderColor: r.liveSeg.delta !== undefined ? (r.liveSeg.delta <= 0 ? "var(--good)" : "var(--bad)") : "var(--accent)" }}>
+            <div className="row"><Icon name="flag" size={16} /><h3 style={{ color: "var(--ink)" }}>Live segment</h3><span className="spacer" /><span className="pill on"><span className="dot live" /> {Math.round(r.liveSeg.frac * 100)}%</span></div>
+            <div style={{ font: "700 24px/1.1 var(--font-display)", margin: "8px 0" }}>{r.liveSeg.name}</div>
+            <div className="progress" style={{ marginBottom: 10 }}><div style={{ width: `${r.liveSeg.frac * 100}%` }} /></div>
+            <div className="grid cols-2 keep">
+              <Stat size="lg" k="Elapsed" v={f.duration(r.liveSeg.elapsed)} />
+              {r.liveSeg.delta !== undefined
+                ? <Stat size="lg" k="vs your record" v={<span style={{ color: r.liveSeg.delta <= 0 ? "var(--good)" : "var(--bad)" }}>{r.liveSeg.delta <= 0 ? "−" : "+"}{f.duration(Math.abs(r.liveSeg.delta))}</span>} />
+                : <Stat size="lg" k="Your record" v="First effort" />}
+            </div>
+            {r.liveSeg.prTime !== undefined && <div className="tiny muted" style={{ marginTop: 6 }}>Record {f.duration(r.liveSeg.prTime)} · {f.distance(r.liveSeg.length, u)}</div>}
+          </div>
+        )}
+        {!r.liveSeg && r.upcomingSeg && active && (
+          <div className="banner small"><Icon name="flag" size={18} /><span>Segment ahead: <b>{r.upcomingSeg.name}</b> in about {r.upcomingSeg.meters} m</span></div>
+        )}
+        {r.segResults.length > 0 && (
+          <div className="card">
+            <h3 style={{ marginBottom: 6 }}>Segments this activity</h3>
+            {r.segResults.map((x, i) => (
+              <div key={i} className="list-row">
+                {x.isPr ? <Medal rank={1} /> : <Icon name="flag" size={16} />}
+                <div className="grow"><div className="title">{x.name}</div><div className="tiny muted">{x.prTime === undefined ? "First effort" : x.isPr ? `New record, ${Math.round(x.prTime - x.time)} s faster` : `${Math.round(x.time - x.prTime)} s off your record`}</div></div>
+                <b className="num">{f.duration(x.time)}</b>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="card">
           <div className="row"><h3>Day strain</h3><span className="spacer" /><b style={{ color: STRAIN_COLOR, fontSize: 22 }}>{liveStrain.toFixed(1)}</b></div>
