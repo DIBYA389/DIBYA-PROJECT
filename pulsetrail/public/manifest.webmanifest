@@ -1,0 +1,9 @@
+{
+  "name": "PulseTrail",
+  "short_name": "PulseTrail",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f4f2",
+  "theme_color": "#fc5200",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

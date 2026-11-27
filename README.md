@@ -69,3 +69,9 @@ Open the URL Streamlit prints (defaults to http://localhost:8501).
   shows summary metrics, a sortable detail table, an ECL distribution
   chart, and the top 10 exposures by ECL.
 - Download the merged results as CSV from the button at the bottom.
+
+---
+
+## PulseTrail — fitness & health tracker
+
+The [`pulsetrail/`](pulsetrail/) folder contains a separate web app (React + TypeScript PWA). It's a health and training tracker in the style of Strava, with Google Fitbit data via the Google Health API and live Bluetooth heart rate. See [`pulsetrail/README.md`](pulsetrail/README.md).
