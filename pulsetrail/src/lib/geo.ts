@@ -88,3 +88,26 @@ export function trackToSvgPath(points: TrackPoint[], w: number, h: number, pad =
     })
     .join("");
 }
+
+/** Position at a distance along a polyline (wraps around for repeated laps). */
+export function polylineSampler(points: { lat: number; lon: number; ele?: number }[]) {
+  const cum = [0];
+  for (let i = 1; i < points.length; i++) cum.push(cum[i - 1] + haversine(points[i - 1].lat, points[i - 1].lon, points[i].lat, points[i].lon));
+  const length = cum[cum.length - 1] || 1;
+  return {
+    length,
+    at(distM: number) {
+      const d = ((distM % length) + length) % length;
+      let lo = 0, hi = cum.length - 1;
+      while (lo < hi - 1) {
+        const mid = (lo + hi) >> 1;
+        if (cum[mid] <= d) lo = mid;
+        else hi = mid;
+      }
+      const f = (d - cum[lo]) / (cum[hi] - cum[lo] || 1);
+      const a = points[lo], b = points[hi];
+      const ele = a.ele !== undefined && b.ele !== undefined ? a.ele + f * (b.ele - a.ele) : undefined;
+      return { lat: a.lat + f * (b.lat - a.lat), lon: a.lon + f * (b.lon - a.lon), ele };
+    },
+  };
+}

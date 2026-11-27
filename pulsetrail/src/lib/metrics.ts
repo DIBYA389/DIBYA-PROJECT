@@ -308,3 +308,32 @@ export function readiness(today: DailyHealth | undefined, history: DailyHealth[]
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const fmtZ = (z: number) => `${z >= 0 ? "+" : ""}${z.toFixed(1)}σ`;
+
+/* ------------------------------------------------------------------ */
+/* Grade-adjusted pace                                                */
+/* ------------------------------------------------------------------ */
+
+/** Minetti et al. (2002) energy cost of running, J·kg⁻¹·m⁻¹, for gradient i (rise/run). */
+export function minettiCost(i: number): number {
+  const g = Math.max(-0.45, Math.min(0.45, i));
+  return 155.4 * g ** 5 - 30.4 * g ** 4 - 43.3 * g ** 3 + 46.3 * g ** 2 + 19.5 * g + 3.6;
+}
+
+/**
+ * Equivalent flat-ground distance: each stretch is weighted by its energy cost
+ * relative to flat running (3.6 J/kg/m). GAP = flat-equivalent distance / moving time.
+ * Gradient is measured over ≥ 40 m windows to smooth elevation noise.
+ */
+export function gradeAdjustedDistance(points: TrackPoint[], windowM = 40): number | undefined {
+  const pts = points.filter((p) => typeof p.ele === "number" && typeof p.dist === "number" && !p.paused);
+  if (pts.length < 2) return undefined;
+  let total = 0;
+  let a = 0;
+  for (let b = 1; b < pts.length; b++) {
+    const run = pts[b].dist! - pts[a].dist!;
+    if (run < windowM && b < pts.length - 1) continue;
+    if (run > 0) total += run * (minettiCost((pts[b].ele! - pts[a].ele!) / run) / 3.6);
+    a = b;
+  }
+  return total;
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import * as f from "../lib/format";
 import { trackToSvgPath } from "../lib/geo";
 import { hrZones, zoneOf, type Zone } from "../lib/metrics";
@@ -107,42 +107,6 @@ export function primaryStats(a: Activity, u: Profile["units"]) {
   return out;
 }
 
-export function ActivityCard({ a }: { a: Activity }) {
-  const profile = appData.use((s) => s.profile);
-  const [kudos, setKudos] = useState(a.kudos ?? 0);
-  const [gave, setGave] = useState(false);
-  const initials = profile.name.split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
-  return (
-    <article className="card act-card">
-      <div className="body">
-        <div className="who">
-          <div className="avatar">{initials || "A"}</div>
-          <div>
-            <div style={{ fontWeight: 700 }}>{profile.name}</div>
-            <div className="tiny muted">
-              {SPORTS[a.sport].icon} {f.relativeDay(a.startTime)}
-              {a.source === "google-health" && " · via Fitbit"}
-              {a.source === "demo" && " · demo"}
-            </div>
-          </div>
-        </div>
-        <Link to={`/activity/${encodeURIComponent(a.id)}`} className="title" style={{ display: "block" }}>{a.name}</Link>
-        <div className="stats">
-          {primaryStats(a, profile.units).map(([k, v]) => <Stat key={k} k={k} v={v} />)}
-          {a.load !== undefined && <Stat k="Effort" v={<span style={{ color: "var(--accent)" }}>{a.load}</span>} />}
-        </div>
-      </div>
-      <Link to={`/activity/${encodeURIComponent(a.id)}`}><TrackThumb a={a} /></Link>
-      <div className="foot">
-        <button className={`btn ghost small kudos ${gave ? "on" : ""}`} onClick={() => { if (!gave) { setGave(true); setKudos(kudos + 1); } }} aria-pressed={gave}>
-          👍 {kudos} kudos
-        </button>
-        <Link className="btn ghost small" to={`/activity/${encodeURIComponent(a.id)}`}>Analysis →</Link>
-      </div>
-    </article>
-  );
-}
-
 /** Two-step button: first tap arms it, second tap within 4 s runs the action. */
 export function ConfirmButton({ label, confirmLabel = "Tap again to confirm", onConfirm, className = "btn danger" }: { label: string; confirmLabel?: string; onConfirm: () => void; className?: string }) {
   const [armed, setArmed] = useState(false);
@@ -165,4 +129,62 @@ export function Section({ title, right, children }: { title: string; right?: Rea
       {children}
     </section>
   );
+}
+
+/** Large score dial: 270° arc with the value in the middle and a caption underneath. */
+export function Dial({ value, max, label, display, color, sub, size = 150 }: { value: number | undefined; max: number; label: string; display?: ReactNode; color: string; sub?: ReactNode; size?: number }) {
+  const stroke = Math.round(size * 0.085);
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const arc = c * 0.75;
+  const frac = value === undefined ? 0 : Math.max(0, Math.min(1, value / max));
+  return (
+    <figure className="dial" style={{ width: size }}>
+      <div style={{ position: "relative", width: size, height: size }}>
+        <svg width={size} height={size} role="img" aria-label={`${label} ${value === undefined ? "no data" : display ?? value}`}>
+          <g transform={`rotate(135 ${size / 2} ${size / 2})`}>
+            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${arc} ${c}`} />
+            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${arc * frac} ${c}`} style={{ transition: "stroke-dasharray .8s ease" }} />
+          </g>
+        </svg>
+        <div className="ring-label">
+          <div>
+            <div className="dial-value" style={{ fontSize: size * 0.24 }}>{value === undefined ? "–" : display ?? value}</div>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <div className="dial-label" style={{ color }}>{label}</div>
+        {sub && <div className="tiny muted">{sub}</div>}
+      </figcaption>
+    </figure>
+  );
+}
+
+/** Up/down change vs a reference, coloured by whether higher is better. */
+export function Delta({ now, base, higherIsBetter = true, unit = "", digits = 0 }: { now?: number; base?: number; higherIsBetter?: boolean; unit?: string; digits?: number }) {
+  if (now === undefined || base === undefined) return <span className="tiny muted">–</span>;
+  const d = now - base;
+  if (Math.abs(d) < Math.pow(10, -digits) / 2) return <span className="tiny muted">= baseline</span>;
+  const good = higherIsBetter ? d > 0 : d < 0;
+  return (
+    <span className="tiny" style={{ color: good ? "var(--good)" : "var(--bad)", fontWeight: 600 }}>
+      {d > 0 ? "▲" : "▼"} {Math.abs(d).toFixed(digits)}{unit}
+    </span>
+  );
+}
+
+export function Tabs({ items }: { items: { to: string; label: string; end?: boolean }[] }) {
+  return (
+    <nav className="tabs" aria-label="Sections">
+      {items.map((t) => (
+        <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => (isActive ? "on" : "")}>{t.label}</NavLink>
+      ))}
+    </nav>
+  );
+}
+
+export function MedalBadge({ rank, title }: { rank: 1 | 2 | 3; title?: string }) {
+  const icon = rank === 1 ? "🥇" : rank === 2 ? "🥈" : "🥉";
+  return <span title={title ?? (rank === 1 ? "Personal record" : rank === 2 ? "2nd best time" : "3rd best time")} aria-label={title}>{icon}</span>;
 }

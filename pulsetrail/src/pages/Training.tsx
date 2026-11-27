@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Section, Stat } from "../components/ui";
+import { Dial, Section, Stat } from "../components/ui";
+import { estimateVo2max, fitnessAge } from "../lib/body";
+import { challengeProgress, monthKey, monthLabel, trophyCase, weekStreak } from "../lib/challenges";
 import * as f from "../lib/format";
 import { BEST_EFFORT_DISTANCES, bestEfforts, dayKey, fitnessSeries } from "../lib/metrics";
 import { SPORTS, type Sport } from "../lib/types";
@@ -75,6 +77,9 @@ export function Training() {
 
   return (
     <div className="stack">
+      <h1>Progress</h1>
+      <ProgressHeader />
+      <Challenges />
       <Section
         title="Fitness & freshness"
         right={<div className="row">{[30, 90, 180].map((r) => <button key={r} className={`btn ${range === r ? "primary" : ""}`} onClick={() => setRange(r)}>{r}d</button>)}</div>}
@@ -156,6 +161,72 @@ export function Training() {
           </table>
         ) : <p className="muted small">Record a GPS run to set your first records.</p>}
       </Section>
+      <TrophyCase />
     </div>
+  );
+}
+
+function ProgressHeader() {
+  const { activities, profile } = appData.use();
+  const vo2 = useMemo(() => estimateVo2max(activities, profile), [activities, profile]);
+  const age = new Date().getFullYear() - profile.birthYear;
+  const fAge = fitnessAge(vo2.value, profile.sex);
+  const streak = weekStreak(activities);
+  return (
+    <div className="grid cols-3">
+      <div className="card row" style={{ gap: 16 }}>
+        <Dial size={110} label="VO₂max" value={vo2.value} max={70} display={vo2.value.toFixed(0)} color="#0ea5e9" />
+        <div className="small"><b>Estimated VO₂max</b><div className="muted tiny">ml/kg/min, {vo2.method}</div></div>
+      </div>
+      <div className="card row" style={{ gap: 16 }}>
+        <div style={{ fontSize: 44, fontWeight: 800, color: fAge <= age ? "var(--good)" : "var(--warn)", minWidth: 70, textAlign: "center" }}>{fAge}</div>
+        <div className="small"><b>Fitness age</b>: {fAge <= age ? `${age - fAge} years younger` : `${fAge - age} years older`} than your age ({age})<div className="muted tiny">compared with population VO₂max norms</div></div>
+      </div>
+      <div className="card row" style={{ gap: 16 }}>
+        <div style={{ fontSize: 44, fontWeight: 800, color: "var(--accent)", minWidth: 70, textAlign: "center" }}>{streak}</div>
+        <div className="small"><b>Week streak</b><div className="muted tiny">consecutive weeks with at least one activity</div></div>
+      </div>
+    </div>
+  );
+}
+
+function Challenges() {
+  const { activities, daily } = appData.use();
+  const month = monthKey(Date.now());
+  const list = challengeProgress(month, activities, daily);
+  const daysLeft = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() - new Date().getDate();
+  return (
+    <Section title={`${monthLabel(month)} challenges`} right={<span className="pill">{daysLeft} days left</span>}>
+      <div className="grid cols-4">
+        {list.map((c) => (
+          <div key={c.def.id} className="trophy" style={{ alignItems: "stretch", textAlign: "left", opacity: c.done ? 1 : 0.95 }}>
+            <div className="row"><span style={{ fontSize: 24, filter: c.done ? "none" : "grayscale(1)" }}>{c.def.badge}</span><b className="small">{c.def.name}</b></div>
+            <div className="tiny muted">{c.def.description}</div>
+            <div className="progress"><div style={{ width: `${c.pct}%`, background: c.done ? "var(--good)" : undefined }} /></div>
+            <div className="tiny"><b>{c.def.unit === "run" ? (c.done ? "Done" : "Not yet") : `${c.value.toFixed(c.def.unit === "h" ? 1 : 0)} / ${c.def.target} ${c.def.unit}`}</b>{c.done && " ✓"}</div>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function TrophyCase() {
+  const { activities, daily } = appData.use();
+  const trophies = useMemo(() => trophyCase(activities, daily), [activities, daily]);
+  return (
+    <Section title="Trophy case" right={<span className="pill">{trophies.length} earned</span>}>
+      {trophies.length ? (
+        <div className="trophies">
+          {trophies.map((t) => (
+            <div key={`${t.month}-${t.def.id}`} className="trophy" title={t.def.description}>
+              <span className="badge">{t.def.badge}</span>
+              <b className="tiny">{t.def.name}</b>
+              <span className="tiny muted">{monthLabel(t.month)}</span>
+            </div>
+          ))}
+        </div>
+      ) : <p className="muted small">Complete a monthly challenge to earn your first trophy.</p>}
+    </Section>
   );
 }

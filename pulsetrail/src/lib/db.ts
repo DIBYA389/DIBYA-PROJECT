@@ -1,21 +1,35 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { Activity, DailyHealth, Profile } from "./types";
+import type { Activity, DailyHealth, Gear, JournalEntry, Profile, Route, Segment } from "./types";
 
 interface Schema extends DBSchema {
   activities: { key: string; value: Activity; indexes: { byStart: number } };
   daily: { key: string; value: DailyHealth };
   kv: { key: string; value: unknown };
+  gear: { key: string; value: Gear };
+  segments: { key: string; value: Segment };
+  routes: { key: string; value: Route };
+  journal: { key: string; value: JournalEntry };
 }
+
+type ListStore = "gear" | "segments" | "routes" | "journal";
 
 let dbp: Promise<IDBPDatabase<Schema>> | undefined;
 
 function db() {
-  dbp ??= openDB<Schema>("pulsetrail", 1, {
-    upgrade(d) {
-      const a = d.createObjectStore("activities", { keyPath: "id" });
-      a.createIndex("byStart", "startTime");
-      d.createObjectStore("daily", { keyPath: "date" });
-      d.createObjectStore("kv");
+  dbp ??= openDB<Schema>("pulsetrail", 2, {
+    upgrade(d, oldVersion) {
+      if (oldVersion < 1) {
+        const a = d.createObjectStore("activities", { keyPath: "id" });
+        a.createIndex("byStart", "startTime");
+        d.createObjectStore("daily", { keyPath: "date" });
+        d.createObjectStore("kv");
+      }
+      if (oldVersion < 2) {
+        d.createObjectStore("gear", { keyPath: "id" });
+        d.createObjectStore("segments", { keyPath: "id" });
+        d.createObjectStore("routes", { keyPath: "id" });
+        d.createObjectStore("journal", { keyPath: "date" });
+      }
     },
   });
   return dbp;
@@ -44,10 +58,22 @@ export const store = {
     const tx = (await db()).transaction("daily", "readwrite");
     for (const d of list) {
       const prev = await tx.store.get(d.date);
-      const merged = { ...prev, ...stripUndefined(d) } as DailyHealth;
-      await tx.store.put(merged);
+      await tx.store.put({ ...prev, ...stripUndefined(d) } as DailyHealth);
     }
     await tx.done;
+  },
+  async list<S extends ListStore>(name: S): Promise<Schema[S]["value"][]> {
+    return (await db()).getAll(name);
+  },
+  async put<S extends ListStore>(name: S, v: Schema[S]["value"]) {
+    await (await db()).put(name, v as never);
+  },
+  async putMany<S extends ListStore>(name: S, vs: Schema[S]["value"][]) {
+    const tx = (await db()).transaction(name, "readwrite");
+    await Promise.all([...vs.map((v) => tx.store.put(v as never)), tx.done]);
+  },
+  async remove(name: ListStore, key: string) {
+    await (await db()).delete(name, key);
   },
   async profile(): Promise<Profile | undefined> {
     return (await (await db()).get("kv", "profile")) as Profile | undefined;
@@ -55,15 +81,16 @@ export const store = {
   async setProfile(p: Profile) {
     await (await db()).put("kv", p, "profile");
   },
-  async get<T>(key: string): Promise<T | undefined> {
-    return (await (await db()).get("kv", key)) as T | undefined;
-  },
-  async set(key: string, v: unknown) {
-    await (await db()).put("kv", v, key);
-  },
   async clearAll() {
     const d = await db();
-    await Promise.all([d.clear("activities"), d.clear("daily"), d.clear("kv")]);
+    await Promise.all((["activities", "daily", "kv", "gear", "segments", "routes", "journal"] as const).map((s) => d.clear(s)));
+  },
+  async exportAll() {
+    const d = await db();
+    const [activities, daily, gear, segments, routes, journal, profile] = await Promise.all([
+      store.activities(), d.getAll("daily"), d.getAll("gear"), d.getAll("segments"), d.getAll("routes"), d.getAll("journal"), store.profile(),
+    ]);
+    return { version: 2, exportedAt: new Date().toISOString(), profile, activities, daily, gear, segments, routes, journal };
   },
 };
 

@@ -6,14 +6,18 @@ It's an installable PWA built with React, TypeScript and Vite. All data stays on
 
 ## Features
 
+PulseTrail combines a recovery-wearable-style **body dashboard** with social-training-style **activity tools**. [`docs/FEATURES.md`](docs/FEATURES.md) maps each feature against WHOOP and Strava, with the formulas behind it and what isn't built yet.
+
 | Area | What you get |
 |---|---|
-| **Feed** | Activity cards in a Strava-style feed, with route thumbnails, kudos, and a weekly distance goal |
-| **Record** | GPS recording with live heart-rate zone colouring, current and average pace, auto-pause, spoken split announcements, a screen wake-lock, and a simulated-GPS option for indoor demos |
-| **Activity analysis** | Zoomable route map (with an option to colour it by HR zone); HR, pace/speed and elevation charts linked to the map; splits; time in HR zones; best efforts; relative effort (TRIMP); calories; GPX export |
-| **Health** | Live heart rate with live HRV (RMSSD from RR intervals); a daily readiness score; sleep stages; steps; resting-HR and HRV trends; SpO₂; breathing rate; skin temperature |
-| **Training** | Fitness, fatigue and form chart (CTL/ATL/TSB), weekly volume by sport, a 20-week training-log heatmap, year-to-date totals, running PRs (400 m to marathon) |
-| **Devices** | Google Health sign-in, history sync, 60-second live HR polling, Bluetooth HR pairing with auto-reconnect and battery level, an HR simulator, GPX import, JSON backup, and wipe-all |
+| **Home** | Activity feed with strain, achievement medals and route thumbnails; a week-at-a-glance bar chart; week streak; Sleep, Recovery and Strain dials; challenge progress |
+| **Today** | **Overview**: Sleep %, Recovery % (green/yellow/red) and Strain (0–21) dials, a strain coach with a target band, tonight's sleep planner (Peak, Perform, Get by), live HR with stress (0–3) and live HRV, and a health monitor vs your 30-day baseline. **Sleep**: performance, need breakdown, efficiency, consistency, restorative %, debt, stages, 14 nights vs need. **Recovery**: per-input contributions, 30-day zones, HRV and RHR trends. **Strain**: per-activity breakdown, zone minutes, strain vs recovery. **Journal**: daily yes/no habits and insights on next-day recovery. **Trends**: week, month or quarter vs the previous period |
+| **Record** | GPS (or simulated) recording with HR-zone colouring, pace, auto-pause, voice splits, **follow a planned route** with distance remaining, **live day strain vs target**; set perceived exertion and gear when saving |
+| **Activity** | Linked map and charts; splits; HR zones; **grade-adjusted pace**; strain; best efforts with medals; **segment efforts**; achievements; **create a segment** from any stretch; edit title, sport, gear, RPE and notes; GPX export |
+| **Progress** | **VO₂max and fitness age**, week streak, **monthly challenges**, fitness/fatigue/form (CTL/ATL/TSB), weekly volume by sport, 20-week training log, YTD totals, running PRs, **trophy case** |
+| **Explore** | **Segments** with automatic matching across all activities, your leaderboard and effort history; **route builder** (click to draw, close loop, out-and-back, GPX); **personal heatmap** |
+| **You** | Profile, HR zones, sleep baseline and wake time, goals, journal questions, **gear** with mileage and replacement alerts |
+| **Devices** | Google Health sign-in, history sync, live HR polling; Bluetooth HR with auto-reconnect and battery; HR simulator; GPX import; full JSON backup; delete all |
 
 ## How "live" works
 
@@ -35,7 +39,7 @@ Fitbit devices don't stream to third-party apps directly, so PulseTrail combines
 cd pulsetrail
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 21 unit tests (analytics, BLE parser, Google normaliser)
+npm test           # 45 unit tests (analytics, body metrics, segments, BLE parser, Google normaliser)
 npm run build      # production bundle in dist/
 ```
 
@@ -70,18 +74,20 @@ Google's developer docs weren't reachable from the environment where this was bu
 | Distance | Haversine, with GPS-spike rejection (> 40 m/s) and paused segments excluded |
 | Elevation gain | 3 m hysteresis to suppress jitter |
 | Max HR estimate | Tanaka: 208 − 0.7 × age |
+| Strain, recovery, sleep need, stress, VO₂max, segments | See [`docs/FEATURES.md`](docs/FEATURES.md) |
 
 ## Code map
 
 ```
 src/
-  lib/        types, geo, metrics (analytics engine), format, gpx, db (IndexedDB), demo data
+  lib/        types, geo, metrics (training analytics), body (strain/recovery/sleep/stress/VO₂max/journal),
+              segments (matching), challenges, format, gpx, db (IndexedDB v2), demo data
   devices/    bleHeartRate + hrParser, googleHealth (+ Config, Normalize), simulator
-  state/      tiny external stores: app data, live sensor stream, activity recorder
-  pages/      Feed, Record, ActivityDetail, Health, Training, Devices, Profile
+  state/      tiny external stores: app data, live sensor stream, activity recorder, shared derived-data cache
+  pages/      Feed, Today (6 tabs), Record, ActivityDetail, Training (Progress), Explore (segments, routes, heatmap), Devices, Profile
   components/ RouteMap (Leaflet/OSM), shared UI
 ```
 
 ## Roadmap ideas
 
-Segments and leaderboards, routes and route builder, clubs/social backend, Health Connect (Android) and HealthKit bridges via Capacitor, Google Health webhooks for push-based sync, training-plan generator, power metrics for cycling.
+Live segments during recording, road-snapped route building (OSRM or GraphHopper), all-day stress history, naps in sleep need, a social backend (followers, clubs, comments, shared leaderboards), Health Connect and HealthKit via Capacitor, Google Health webhooks, and a training-plan generator.

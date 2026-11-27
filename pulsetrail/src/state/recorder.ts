@@ -2,8 +2,8 @@
  * Live activity recorder. Samples once per second, fusing GPS (Geolocation API
  * or a simulated route) with the live heart-rate stream.
  */
-import { haversine } from "../lib/geo";
-import { HOME, loopSampler } from "../lib/demo";
+import { haversine, polylineSampler } from "../lib/geo";
+import { loopRoute } from "../lib/demo";
 import { summarize } from "../lib/metrics";
 import { timeOfDayName } from "../lib/format";
 import { SPORTS, type Activity, type Sport, type TrackPoint } from "../lib/types";
@@ -27,6 +27,8 @@ interface RecState {
   lastSplitAt: number;
   splitTimes: number[];
   settings: { autoPause: boolean; voice: boolean; simulateGps: boolean };
+  /** Planned route being followed, if any. */
+  routeId?: string;
 }
 
 export const rec = createStore<RecState>({
@@ -49,7 +51,8 @@ let simAlong = 0;
 let wakeLock: { release(): Promise<void> } | undefined;
 let stillSince: number | undefined;
 
-const SIM_ROUTE = loopSampler(HOME.lat, HOME.lon, 1400, [0.18, 1.2, 4.1]);
+/** Simulated GPS follows the chosen route, or the demo's Lakeside Loop (so demo segments match). */
+let simRoute: { at(d: number): { lat: number; lon: number; ele?: number } } = loopRoute(0);
 const SIM_SPEED: Record<Sport, number> = { run: 3.1, ride: 7.5, walk: 1.4, hike: 1.2, workout: 0 };
 
 function startGps() {
@@ -82,7 +85,7 @@ function currentPosition(): Pick<TrackPoint, "lat" | "lon" | "ele"> {
   const s = rec.get();
   if (s.gps === "simulated") {
     if (s.status === "recording" && !s.autoPaused) simAlong += SIM_SPEED[s.sport] * (0.92 + Math.random() * 0.16);
-    return SIM_ROUTE.at(simAlong);
+    return simRoute.at(simAlong);
   }
   // Drop fixes that are stale or too inaccurate to be useful for distance.
   if (!lastFix || Date.now() - lastFix.timestamp > 10_000 || lastFix.coords.accuracy > 50) return {};
@@ -146,6 +149,8 @@ function tick() {
 export async function startRecording(sport: Sport) {
   simAlong = 0;
   stillSince = undefined;
+  const route = appData.get().routes.find((r) => r.id === rec.get().routeId);
+  simRoute = route && route.points.length > 1 ? polylineSampler(route.points) : loopRoute(0);
   rec.set({ status: "recording", sport, points: [], distance: 0, movingTime: 0, startedAt: Date.now(), autoPaused: false, lastSplitAt: 0, splitTimes: [] });
   startGps();
   setSimEffort(sport === "walk" ? 0.4 : sport === "workout" ? 0.65 : 0.72);
@@ -184,7 +189,7 @@ export function stopRecording() {
   rec.set({ status: "finished" });
 }
 
-export async function saveRecording(name?: string, notes?: string): Promise<Activity | undefined> {
+export async function saveRecording(name?: string, notes?: string, extra: Pick<Activity, "rpe" | "gearId"> = {}): Promise<Activity | undefined> {
   const s = rec.get();
   if (s.points.length < 2) {
     discardRecording();
@@ -200,6 +205,8 @@ export async function saveRecording(name?: string, notes?: string): Promise<Acti
     source: "recorded",
     notes,
     kudos: 0,
+    routeId: s.routeId,
+    ...extra,
     ...sum,
   };
   await appData.saveActivity(a);
@@ -209,5 +216,5 @@ export async function saveRecording(name?: string, notes?: string): Promise<Acti
 
 export function discardRecording() {
   stopRecording();
-  rec.set({ status: "idle", points: [], distance: 0, movingTime: 0, gps: "off", splitTimes: [], lastSplitAt: 0 });
+  rec.set({ status: "idle", points: [], distance: 0, movingTime: 0, gps: "off", splitTimes: [], lastSplitAt: 0, routeId: undefined });
 }

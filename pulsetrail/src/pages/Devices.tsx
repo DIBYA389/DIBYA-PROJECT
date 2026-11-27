@@ -93,7 +93,7 @@ export function Devices() {
           <button className="btn" onClick={() => fileRef.current?.click()}>Import GPX files</button>
           <input ref={fileRef} type="file" accept=".gpx,application/gpx+xml" multiple hidden onChange={(e) => importGpx(e.target.files)} />
           <button className="btn" onClick={loadDemo}>Load demo data</button>
-          <button className="btn" onClick={async () => download(`pulsetrail-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ activities: await store.activities(), daily: await store.daily(), profile: await store.profile() }), "application/json")}>Export backup (JSON)</button>
+          <button className="btn" onClick={async () => download(`pulsetrail-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await store.exportAll()), "application/json")}>Export backup (JSON)</button>
           <ConfirmButton label="Delete all data" confirmLabel="Tap again to delete everything" onConfirm={async () => { await store.clearAll(); await appData.reload(); setMsg("All local data deleted."); }} />
         </div>
         {msg && <p className="small">{msg}</p>}
